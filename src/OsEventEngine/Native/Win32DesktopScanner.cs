@@ -6,6 +6,7 @@ using MonkeyStack.Core.Character;
 /// Az <see cref="IDesktopScanner"/> Win32 megvalósítása (Wrapper Facade az <c>EnumWindows</c>, a DWM,
 /// az <c>EnumDisplayMonitors</c> és a DPI API-k fölött). A szűrés megegyezik az ablakszámlálóéval
 /// (<see cref="WindowEnumerator.IsUserWindow"/>), kiegészítve a minimalizált és a shell-ablakok kizárásával.
+/// A koordináták a host folyamat DPI-tudatossága szerintiek (<see cref="MonitorSpace"/>), vegyes DPI-jű monitoroknál is.
 /// </summary>
 internal sealed class Win32DesktopScanner : IDesktopScanner
 {
@@ -23,10 +24,36 @@ internal sealed class Win32DesktopScanner : IDesktopScanner
     public DesktopScene Scan()
     {
         int awareness = GetDpiAwareness();
-        return new DesktopScene(GetWindows(awareness), GetMonitors(awareness));
+        var monitors = GetMonitors(awareness);
+
+        // Az ablakok fizikai keretét PerMonitorV2 szálkörnyezetben kérjük le, ahol a DWM kerete és a monitorok
+        // téglalapja ugyanabban a (fizikai) rendszerben van, majd monitoronként a host koordinátáiba váltjuk.
+        // Így vegyes DPI-nél sem csúszik el a monitorinformáció (virtualizált) és a DWM keret (fizikai).
+        IntPtr previous = TrySetThreadDpiAwareness(NativeMethods.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        if (previous == IntPtr.Zero)
+        {
+            // Windows 10 1607 előtt nincs szálszintű DPI-váltás: a host koordinátáiban kérdezünk, a GetWindowRect
+            // láthatatlan keretével együtt (ilyenkor a DWM keret nem lenne összevethető a monitorokkal).
+            return new DesktopScene(GetWindows(useDwm: false), monitors.ConvertAll(m => m.Monitor));
+        }
+
+        List<MonitorSpace> spaces;
+        List<SceneWindow> physicalWindows;
+        try
+        {
+            spaces = monitors.ConvertAll(m => new MonitorSpace(GetPhysicalBounds(m.Handle) ?? m.Monitor.Bounds, m.Monitor.Bounds));
+            physicalWindows = GetWindows(useDwm: true);
+        }
+        finally
+        {
+            TrySetThreadDpiAwareness(previous);
+        }
+
+        var windows = physicalWindows.ConvertAll(w => w with { Bounds = MonitorSpace.ToHost(w.Bounds, spaces) });
+        return new DesktopScene(windows, monitors.ConvertAll(m => m.Monitor));
     }
 
-    private static List<SceneWindow> GetWindows(int awareness)
+    private static List<SceneWindow> GetWindows(bool useDwm)
     {
         var result = new List<SceneWindow>();
         var className = new char[64];
@@ -43,7 +70,7 @@ internal sealed class Win32DesktopScanner : IDesktopScanner
                 return true;
             }
 
-            if (TryGetBounds(hWnd, awareness, out var bounds) && bounds.Width > 0 && bounds.Height > 0)
+            if (TryGetBounds(hWnd, useDwm, out var bounds) && bounds.Width > 0 && bounds.Height > 0)
             {
                 result.Add(new SceneWindow(bounds, NativeMethods.IsZoomed(hWnd)));
             }
@@ -56,13 +83,11 @@ internal sealed class Win32DesktopScanner : IDesktopScanner
         return result;
     }
 
-    private static bool TryGetBounds(IntPtr hWnd, int awareness, out ScreenRect bounds)
+    private static bool TryGetBounds(IntPtr hWnd, bool useDwm, out ScreenRect bounds)
     {
         // Windows 10+ alatt a GetWindowRect a láthatatlan (~7 px-es) átméretező keretet is tartalmazza,
-        // ezért a DWM kiterjesztett keretét használjuk. A DWM mindig fizikai pixelt ad, ezért DPI-tudatlan
-        // folyamatnál (virtualizált koordináták) a GetWindowRect marad, a keret pontatlanságával együtt.
+        // ezért a DWM kiterjesztett keretét használjuk (fizikai pixel, ezért csak PerMonitorV2 szálkörnyezetben).
         int size = System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.RECT>();
-        bool useDwm = awareness != NativeMethods.DPI_AWARENESS_UNAWARE;
         NativeMethods.RECT rect = default;
         bool ok = (useDwm && NativeMethods.DwmGetWindowRect(hWnd, NativeMethods.DWMWA_EXTENDED_FRAME_BOUNDS, out rect, size) == 0)
             || NativeMethods.GetWindowRect(hWnd, out rect);
@@ -76,9 +101,9 @@ internal sealed class Win32DesktopScanner : IDesktopScanner
         return true;
     }
 
-    private static List<SceneMonitor> GetMonitors(int awareness)
+    private static List<(IntPtr Handle, SceneMonitor Monitor)> GetMonitors(int awareness)
     {
-        var result = new List<SceneMonitor>();
+        var result = new List<(IntPtr Handle, SceneMonitor Monitor)>();
         double systemScale = awareness == NativeMethods.DPI_AWARENESS_SYSTEM_AWARE ? NativeMethods.GetDpiForSystem() / BaseDpi : 1.0;
 
         NativeMethods.MonitorEnumProc callback = (IntPtr hMonitor, IntPtr _, ref NativeMethods.RECT _, IntPtr _) =>
@@ -101,13 +126,31 @@ internal sealed class Win32DesktopScanner : IDesktopScanner
                 _ => 1.0,
             };
 
-            result.Add(new SceneMonitor(ToRect(info.rcMonitor), ToRect(info.rcWork), scale));
+            result.Add((hMonitor, new SceneMonitor(ToRect(info.rcMonitor), ToRect(info.rcWork), scale)));
             return true;
         };
 
         NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, callback, IntPtr.Zero);
         GC.KeepAlive(callback);
         return result;
+    }
+
+    private static ScreenRect? GetPhysicalBounds(IntPtr hMonitor)
+    {
+        var info = new NativeMethods.MONITORINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        return NativeMethods.GetMonitorInfo(hMonitor, ref info) ? ToRect(info.rcMonitor) : null;
+    }
+
+    private static IntPtr TrySetThreadDpiAwareness(IntPtr context)
+    {
+        try
+        {
+            return NativeMethods.SetThreadDpiAwarenessContext(context);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return IntPtr.Zero;
+        }
     }
 
     private static int GetDpiAwareness()

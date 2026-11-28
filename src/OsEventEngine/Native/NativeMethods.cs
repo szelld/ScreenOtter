@@ -42,6 +42,7 @@ internal static class NativeMethods
     internal const int DPI_AWARENESS_UNAWARE = 0;
     internal const int DPI_AWARENESS_SYSTEM_AWARE = 1;
     internal const int DPI_AWARENESS_PER_MONITOR_AWARE = 2;
+    internal static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = new(-4);
 
     internal const byte BATTERY_FLAG_NO_BATTERY = 128;
     internal const byte BATTERY_FLAG_UNKNOWN = 255;
@@ -189,6 +190,9 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     internal static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
     [DllImport("user32.dll")]
     internal static extern IntPtr SetWinEventHook(

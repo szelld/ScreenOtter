@@ -3,14 +3,15 @@ namespace OsEventEngine.Native;
 using MonkeyStack.Core.Character;
 
 /// <summary>
-/// Egy felső szintű ablak geometriája fizikai pixelben (a DWM kiterjesztett kerete, a láthatatlan átméretező keret nélkül).
+/// Egy felső szintű ablak geometriája a host koordinátáiban, ugyanabban a rendszerben, mint a <see cref="SceneMonitor"/>
+/// (a DWM kiterjesztett kerete, a láthatatlan átméretező keret nélkül).
 /// </summary>
 /// <param name="Bounds">Az ablak látható téglalapja.</param>
 /// <param name="IsMaximized">Maximalizált-e (<c>IsZoomed</c>).</param>
 internal readonly record struct SceneWindow(ScreenRect Bounds, bool IsMaximized);
 
 /// <summary>
-/// Egy monitor fizikai pixelben, és a fizikai pixel → WPF egység (DIP) váltószáma.
+/// Egy monitor a host koordinátáiban (PerMonitorV2-nél fizikai pixel), és a koordináta → WPF egység (DIP) váltószáma.
 /// </summary>
 /// <param name="Bounds">A teljes monitor.</param>
 /// <param name="WorkArea">A munkaterület (a tálca nélkül).</param>
