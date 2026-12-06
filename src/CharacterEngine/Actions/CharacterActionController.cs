@@ -53,6 +53,12 @@ public sealed class CharacterActionController : ICharacterActionTrigger
     /// <summary>Ennyi idő után évül el egy kért jelenet, ha addig nem indulhatott el (pl. túl keskeny a felület).</summary>
     public static readonly TimeSpan RequestLifetime = TimeSpan.FromSeconds(30);
 
+    /// <summary>Ha a kért ugrásnak nincs másik felület, a saját felületén legfeljebb ennyi karakterszélességnyit szökken előre.</summary>
+    public const double JumpHopRatio = 2.5;
+
+    /// <summary>Ha az elejtett kellék más felületen van, ennyi szomorkodás után jön rá, hogy át tud ugrani rá (ha elérhető).</summary>
+    public const double SadSecondsBeforeJump = 4.0;
+
     private const int NoRequest = -1;
 
     private readonly ICharacterActionProvider _provider;
@@ -76,6 +82,12 @@ public sealed class CharacterActionController : ICharacterActionTrigger
     private CharacterActionKind? _requested;
     private TimeSpan _requestExpiresAt;
 
+    private ActionRequestStatus? _lastRequest;
+    private long _requestSequence;
+
+    /// <inheritdoc />
+    public ActionRequestStatus? LastRequest => Volatile.Read(ref _lastRequest);
+
     /// <param name="provider">Az akciók forrása (a Konfigurációs motor).</param>
     /// <param name="physics">A kellék eséséhez és a platformok vizsgálatához; ha <c>null</c>, alapértelmezett motor.</param>
     /// <param name="random">Egyenletes véletlen a [0, 1) tartományban; a tesztek rögzített értéket adhatnak meg.</param>
@@ -97,7 +109,7 @@ public sealed class CharacterActionController : ICharacterActionTrigger
             return false;
         }
 
-        Interlocked.Exchange(ref _incomingRequest, (int)CharacterActionKind.Jump);
+        Accept(CharacterActionKind.Jump);
         return true;
     }
 
@@ -109,7 +121,7 @@ public sealed class CharacterActionController : ICharacterActionTrigger
             return false;
         }
 
-        Interlocked.Exchange(ref _incomingRequest, (int)kind);
+        Accept(kind);
         return true;
     }
 
@@ -189,10 +201,26 @@ public sealed class CharacterActionController : ICharacterActionTrigger
         return hidden.Count == 0 ? frame : frame with { HiddenOverlays = hidden };
     }
 
+    private void Accept(CharacterActionKind kind)
+    {
+        Volatile.Write(ref _lastRequest, new ActionRequestStatus(kind, ActionRequestState.Pending, Interlocked.Increment(ref _requestSequence)));
+        Interlocked.Exchange(ref _incomingRequest, (int)kind);
+    }
+
+    /// <summary>A legutóbbi kérés új állapota (a léptető szálán).</summary>
+    private void Report(ActionRequestState state)
+    {
+        if (Volatile.Read(ref _lastRequest) is { State: ActionRequestState.Pending } pending)
+        {
+            Volatile.Write(ref _lastRequest, pending with { State = state });
+        }
+    }
+
     /// <summary>
     /// A kért jelenet vagy ugrás indítása (<see cref="RequestBoredomScene"/>, <see cref="RequestJump"/>), ha már lehet: a
     /// futó akciót megszakítja, a szünetet, a súlyt és az esélyt nem nézi. Amíg nem indulhat (pl. a levegőben van, nincs
-    /// elérhető cél), a kérés a <see cref="RequestLifetime"/> végéig vár.
+    /// elérhető cél), a kérés a <see cref="RequestLifetime"/> végéig vár. A kért ugrás akkor is indul, ha nincs elérhető
+    /// másik felület: ilyenkor a saját felületén szökken előre (<see cref="JumpAction.ChooseTarget"/>).
     /// </summary>
     private bool TryStartRequested(IReadOnlyList<CharacterActionDefinition> actions, ActionContext context)
     {
@@ -212,6 +240,7 @@ public sealed class CharacterActionController : ICharacterActionTrigger
         if (action is null || _clock >= _requestExpiresAt)
         {
             _requested = null;
+            Report(ActionRequestState.Expired);
             return false;
         }
 
@@ -222,14 +251,15 @@ public sealed class CharacterActionController : ICharacterActionTrigger
 
         if (kind == CharacterActionKind.Jump)
         {
-            if (JumpAction.ChooseTarget(action, context) is null)
+            if (JumpAction.ChooseTarget(action, context, allowHop: true) is null)
             {
                 return false;
             }
 
             _requested = null;
             Finish(context.Control);
-            _running = JumpAction.TryCreate(action, context);
+            _running = JumpAction.TryCreate(action, context, allowHop: true);
+            Report(_running is null ? ActionRequestState.Expired : ActionRequestState.Started);
             return _running is not null;
         }
 
@@ -241,6 +271,7 @@ public sealed class CharacterActionController : ICharacterActionTrigger
         _requested = null;
         Finish(context.Control);
         _running = new BoredomSceneAction(action, context);
+        Report(ActionRequestState.Started);
         return true;
     }
 
@@ -421,12 +452,18 @@ internal sealed class JumpAction : RunningAction
     /// <summary>A választott landolási pont.</summary>
     public (double X, double Y) Target { get; }
 
-    /// <summary>Elindítja az ugrást, ha van elérhető cél; különben <c>null</c>.</summary>
-    public static JumpAction? TryCreate(CharacterActionDefinition definition, ActionContext context) =>
-        ChooseTarget(definition, context) is { } target ? new JumpAction(definition, context, target) : null;
+    /// <inheritdoc cref="CharacterActionController.JumpHopRatio"/>
+    public const double HopRatio = CharacterActionController.JumpHopRatio;
 
-    /// <summary>Az elérhető célok közül egy véletlenszerű landolási pont; <c>null</c>, ha nincs.</summary>
-    internal static (double X, double Y)? ChooseTarget(CharacterActionDefinition definition, ActionContext context)
+    /// <summary>Elindítja az ugrást, ha van elérhető cél; különben <c>null</c>.</summary>
+    public static JumpAction? TryCreate(CharacterActionDefinition definition, ActionContext context, bool allowHop = false) =>
+        ChooseTarget(definition, context, allowHop) is { } target ? new JumpAction(definition, context, target) : null;
+
+    /// <summary>
+    /// Az elérhető célok közül egy véletlenszerű landolási pont; <c>null</c>, ha nincs. <paramref name="allowHop"/> esetén
+    /// (kért ugrás) cél híján a saját felületén szökken előre: a nézési irányba, és ha ott nincs elég hely, visszafelé.
+    /// </summary>
+    internal static (double X, double Y)? ChooseTarget(CharacterActionDefinition definition, ActionContext context, bool allowHop = false)
     {
         if (context.Physics.FindSupportingPlatform(context.Body.X, context.Body.Y, context.Platforms) is not { } origin)
         {
@@ -441,24 +478,62 @@ internal sealed class JumpAction : RunningAction
         var targets = new List<(double X, double Y)>();
         foreach (var platform in context.Platforms)
         {
-            if (platform == origin || platform.RightX - platform.LeftX < MinTargetWidthRatio * w)
-            {
-                continue;
-            }
-
-            double rise = origin.Y - platform.Y;
-            if (rise > MaxRiseRatio * h)
-            {
-                continue;
-            }
-
-            if (LandingX(platform, origin, x, w, below: rise < 0) is { } landingX && Math.Abs(landingX - x) <= MaxSideRatio * w)
+            if (Reach(origin, platform, x, w, h) is { } landingX)
             {
                 targets.Add((landingX, platform.Y));
             }
         }
 
-        return targets.Count == 0 ? null : targets[Math.Min(targets.Count - 1, (int)(context.Random() * targets.Count))];
+        if (targets.Count > 0)
+        {
+            return targets[Math.Min(targets.Count - 1, (int)(context.Random() * targets.Count))];
+        }
+
+        return allowHop ? Hop(origin, x, w, context.Body.IsFacingLeft) : null;
+    }
+
+    /// <summary>
+    /// A <paramref name="target"/> felület elérhető-e ugrással az <paramref name="origin"/> felület <paramref name="x"/>
+    /// pontjáról (a feltételek: <see cref="JumpAction"/>); ha igen, a landolási pont X koordinátája, különben <c>null</c>.
+    /// </summary>
+    internal static double? Reach(PlatformSegment origin, PlatformSegment target, double x, double w, double h)
+    {
+        if (target == origin || target.RightX - target.LeftX < MinTargetWidthRatio * w)
+        {
+            return null;
+        }
+
+        double rise = origin.Y - target.Y;
+        if (rise > MaxRiseRatio * h)
+        {
+            return null;
+        }
+
+        return LandingX(target, origin, x, w, below: rise < 0) is { } landingX && Math.Abs(landingX - x) <= MaxSideRatio * w
+            ? landingX
+            : null;
+    }
+
+    /// <summary>Szökkenés a saját felületén, legalább fél, legfeljebb <see cref="HopRatio"/> szélességnyire.</summary>
+    private static (double X, double Y)? Hop(PlatformSegment origin, double x, double w, bool facingLeft)
+    {
+        double left = origin.LeftX + (w / 2);
+        double right = origin.RightX - (w / 2);
+        if (left > right)
+        {
+            return null;
+        }
+
+        foreach (double direction in facingLeft ? new[] { -1.0, 1.0 } : [1.0, -1.0])
+        {
+            double landing = Math.Clamp(x + (direction * HopRatio * w), left, right);
+            if (Math.Abs(landing - x) >= w / 2)
+            {
+                return (landing, origin.Y);
+            }
+        }
+
+        return null;
     }
 
     private static double? LandingX(PlatformSegment target, PlatformSegment origin, double x, double w, bool below)
@@ -792,11 +867,19 @@ internal sealed class BoredomSceneAction : RunningAction
 /// Kellék elejtése: séta indulásakor elejti a kelléket (egyszer), egy véletlen ideig nélküle él (a szokásos mozgással,
 /// de kellék nélküli animációkkal), majd megrémül (egyszer), és a kellékért indul. Ha ugyanazon a felületen van, odarohan
 /// és felveszi (egyszer), utána tétlenként folytatja. Ha más felületen van, a hozzá legközelebbi pontra sétál, és ott
-/// szomorúan vár, amíg a két felület egy nem lesz (pl. a felhasználó odaviszi, vagy a kellék leesik hozzá).
+/// szomorúan vár, amíg a két felület egy nem lesz (pl. a felhasználó odaviszi, vagy a kellék leesik hozzá). Ha a
+/// kellék felülete ugrással elérhető (<see cref="JumpAction.Reach"/>), <see cref="SadSecondsBeforeJump"/> szomorkodás után
+/// rájön, és átugrik rá (kellék nélküli képekkel: guggolás helyett áll, repülés közben az esés képe), majd érte rohan.
 /// </summary>
 internal sealed class PropDropAction : RunningAction
 {
-    private enum Stage { Dropping, Carefree, Startled, Seeking, PickingUp }
+    /// <inheritdoc cref="CharacterActionController.SadSecondsBeforeJump"/>
+    public const double SadSecondsBeforeJump = CharacterActionController.SadSecondsBeforeJump;
+
+    /// <summary>Az elrugaszkodás előtti rövid megállás (a kellék nélküli álló képpel).</summary>
+    private static readonly TimeSpan JumpWindup = TimeSpan.FromMilliseconds(350);
+
+    private enum Stage { Dropping, Carefree, Startled, Seeking, JumpingToProp, PickingUp }
 
     private readonly double _startX;
     private readonly double _startY;
@@ -805,6 +888,8 @@ internal sealed class PropDropAction : RunningAction
     private TimeSpan _carefreeRemaining;
     private PropBody? _prop;
     private bool _samePlatform;
+    private TimeSpan _sadElapsed;
+    private bool _tookOff;
 
     public PropDropAction(CharacterActionDefinition definition, ActionContext context)
         : base(definition)
@@ -856,6 +941,10 @@ internal sealed class PropDropAction : RunningAction
                 Seek(context);
                 break;
 
+            case Stage.JumpingToProp:
+                StepJump(context);
+                break;
+
             case Stage.PickingUp:
                 // Ha felvétel közben felkapják, a kellék már nála van: az akció véget ér.
                 if (context.IsAirborne || _oneShot.Advance(context.DeltaTime))
@@ -900,6 +989,27 @@ internal sealed class PropDropAction : RunningAction
             return;
         }
 
+        if (!_samePlatform && context.Control.IsAtTarget)
+        {
+            // A legközelebbi ponton szomorkodik; egy idő után rájön, hogy át tud ugrani, ha a kellék felülete elérhető.
+            _sadElapsed += context.DeltaTime;
+            if (_sadElapsed >= TimeSpan.FromSeconds(SadSecondsBeforeJump) && bodySupport is { } from && propSupport is { } to)
+            {
+                var size = context.Animation(Definition, CharacterActionPhase.Sad);
+                double w = size.GetWidth() > 0 ? size.GetWidth() : 100;
+                double h = size.GetHeight() > 0 ? size.GetHeight() : 100;
+                if (JumpAction.Reach(from, to, context.Body.X, w, h) is { } landingX)
+                {
+                    _stage = Stage.JumpingToProp;
+                    _tookOff = false;
+                    context.Control.Directive = MovementDirective.JumpTo(landingX, to.Y, JumpWindup);
+                }
+            }
+
+            return;
+        }
+
+        _sadElapsed = TimeSpan.Zero;
         if (_samePlatform && context.Control.IsAtTarget)
         {
             _stage = Stage.PickingUp;
@@ -909,12 +1019,33 @@ internal sealed class PropDropAction : RunningAction
         }
     }
 
+    /// <summary>
+    /// Az ugrás a kellék felületére: elrugaszkodás, repülés, landolás után újra keresi (és most már érte rohan). Ha közben
+    /// megfogják, vagy elrugaszkodás előtt eltűnik alóla a felület, szintén újra keres.
+    /// </summary>
+    private void StepJump(ActionContext context)
+    {
+        if (context.Control.IsJumping)
+        {
+            _tookOff = true;
+            return;
+        }
+
+        bool landed = _tookOff && !context.IsAirborne;
+        if (landed || context.Body.State == MovementState.Dragging || (!_tookOff && context.IsAirborne))
+        {
+            _stage = Stage.Seeking;
+            _sadElapsed = TimeSpan.Zero;
+        }
+    }
+
     public override ActionFrame Frame(ActionContext context)
     {
         var state = context.Body.State;
         var empty = CharacterActionPhases.EmptyHanded(state);
         var phase = _stage switch
         {
+            Stage.JumpingToProp => empty,
             Stage.Dropping => context.IsAirborne ? empty : CharacterActionPhase.Drop,
             Stage.Carefree => empty,
             Stage.Startled => context.IsAirborne ? empty : CharacterActionPhase.Startle,

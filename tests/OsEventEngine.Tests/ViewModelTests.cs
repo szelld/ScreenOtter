@@ -65,6 +65,27 @@ public class ViewModelTests
         Assert.Contains(message, viewModel.LastEventText);
     }
 
+    [Theory]
+    [InlineData(ActionRequestState.Started, "elindult")]
+    [InlineData(ActionRequestState.Expired, "nem tudott elindulni")]
+    public void RequestOutcomeIsShownOnRefresh(ActionRequestState state, string message)
+    {
+        using var service = CreateFullService();
+        using var viewModel = new OsMockViewModel(service, Dispatcher.CurrentDispatcher);
+        var trigger = new FakeTrigger(() => SourceMode.Live);
+        viewModel.ActionTrigger = trigger;
+        viewModel.JumpCommand.Execute(null);
+
+        trigger.LastRequest = new ActionRequestStatus(CharacterActionKind.Jump, ActionRequestState.Pending, 1);
+        viewModel.Refresh();
+        Assert.Contains("kérve", viewModel.LastEventText);
+
+        trigger.LastRequest = trigger.LastRequest with { State = state };
+        viewModel.Refresh();
+        Assert.StartsWith("Ugrás:", viewModel.LastEventText);
+        Assert.Contains(message, viewModel.LastEventText);
+    }
+
     [Fact]
     public void RefusedSceneLeavesInactivityLiveAndTellsWhy()
     {
@@ -107,6 +128,8 @@ public class ViewModelTests
         public SourceMode? InactivityModeAtRequest { get; private set; }
 
         public int JumpRequests { get; private set; }
+
+        public ActionRequestStatus? LastRequest { get; set; }
 
         public bool RequestJump()
         {

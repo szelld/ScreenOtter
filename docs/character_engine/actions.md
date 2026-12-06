@@ -66,6 +66,8 @@ stateDiagram-v2
     Carefree --> Startled: véletlen idő után, a talajon
     Startled --> Seeking
     Seeking --> Seeking: más felületen: a legközelebbi pontra sétál, ott Sad
+    Seeking --> JumpingToProp: 4 s szomorkodás után, ha a kellék felülete elérhető
+    JumpingToProp --> Seeking: landolt a kellék felületén (vagy megfogták)
     Seeking --> PickingUp: ugyanazon a felületen odarohant (Run)
     PickingUp --> [*]: a feje fölé emeli, ragyog, utána Idle
 ```
@@ -75,6 +77,9 @@ stateDiagram-v2
 - **Keresés:**
   - **Ugyanazon a felületen** (a karakter és a kellék ugyanazon a `PlatformSegment`-en): odarohan a sétasebesség `RunSpeedMultiplier`-szeresével (2,2), és felveszi.
   - **Más felületen:** a saját felületén a kellékhez legközelebbi pontra sétál, és ott szomorúan (`Sad`) vár. Ez addig tart, amíg a két felület egy nem lesz. Például a felhasználó odaviszi a karaktert, vagy a kellék leesik a karakter felületére. Ekkor odarohan.
+  - **Átugrás a kellékért:** ha a kellék felülete ugrással elérhető (ugyanazok a feltételek, mint az [ugrásnál](./jump.md#elérhető-cél)), `SadSecondsBeforeJump` (4 s) szomorkodás után rájön, és átugrik rá, aztán odarohan, és felveszi. Ha nem érhető el (pl. túl magasan van), szomorú marad, és tovább figyeli, hátha elérhetővé válik.
+    - Kellék nélkül ugrik, ezért a kellék nélküli képeket használja: elrugaszkodás előtt `EmptyIdle`, repülés közben `EmptyFalling`. Így nem kellett új fázis.
+    - Ha a repülés közben megfogják, a keresés a landolás után folytatódik.
   - **Megfogva vagy esés közben** a kellék nélküli `EmptyDragging` / `EmptyFalling` látszik. Landolás után a keresés folytatódik.
 - **Felvétel:** a kellék eltűnik a földről, a karakter a feje fölé emeli (ragyogással), majd tétlenként folytatja. Ha felvétel közben felkapják, a kellék már nála van.
 

@@ -17,6 +17,7 @@ internal sealed class OsMockViewModel : ObservableObject, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _timer;
     private ICharacterActionTrigger? _actionTrigger;
+    private ActionRequestStatus? _shownRequest;
     private IChristmasTrigger? _christmasTrigger;
     private string _statusText = string.Empty;
     private string _lastEventText = "Utolsó esemény: –";
@@ -125,6 +126,29 @@ internal sealed class OsMockViewModel : ObservableObject, IDisposable
         {
             row.Refresh();
         }
+
+        ShowRequestOutcome();
+    }
+
+    /// <summary>A kért jelenet vagy ugrás kimenetele (elindult / elévült), amint a karakter jelzi.</summary>
+    private void ShowRequestOutcome()
+    {
+        if (ActionTrigger?.LastRequest is not { State: not ActionRequestState.Pending } request || request == _shownRequest)
+        {
+            return;
+        }
+
+        _shownRequest = request;
+        string name = request.Kind switch
+        {
+            CharacterActionKind.Jump => "Ugrás",
+            CharacterActionKind.Hammock => "Függőágy",
+            CharacterActionKind.Sunbathe => "Napozás",
+            _ => request.Kind.ToString()
+        };
+        LastEventText = request.State == ActionRequestState.Started
+            ? $"{name}: elindult ({DateTime.Now:HH:mm:ss})."
+            : $"{name}: 30 s alatt nem tudott elindulni (a karakter a levegőben volt, vagy nem fért el a felületen).";
     }
 
     public void Dispose()
@@ -167,7 +191,7 @@ internal sealed class OsMockViewModel : ObservableObject, IDisposable
         }
 
         LastEventText = trigger.RequestJump()
-            ? "Ugrás: kérve; amint van elérhető ablak vagy tálca, ugrik (legfeljebb 30 s-ig vár)."
+            ? "Ugrás: kérve. Ha nincs elérhető másik ablak (a teljes méretű és a saját ablakok nem számítanak), a saját felületén szökken előre."
             : "Ugrás: az akció nincs bekapcsolva (Beállítások → Akciók), vagy a képei nem tölthetők be.";
     }
 

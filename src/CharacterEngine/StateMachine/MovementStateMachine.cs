@@ -198,12 +198,18 @@ public class MovementStateMachine : IMovementStateMachine
 
         // Ugrás: vízszintesen is halad (a cél X-nél megáll, ha a sebességkorlát miatt később ér le), és a kiinduló
         // platformra nem esik vissza, különben a róla lefelé ugrás az elrugaszkodás helyén végződne.
+        // Ugyanarra a felületre ugrásnál (szökkenés) persze a kiinduló felületre érkezik.
         var candidates = platforms;
         if (_jumpOrigin is { } origin)
         {
             double step = _jumpVelocityX * deltaTime.TotalSeconds;
             X = Math.Abs(_jumpTargetX - X) <= Math.Abs(step) ? _jumpTargetX : X + step;
-            candidates = platforms.Where(p => p != origin).ToList();
+            bool toOtherSurface = Math.Abs(origin.Y - _jumpTargetY) > _physics.Settings.SupportTolerancePx ||
+                                  !origin.ContainsX(_jumpTargetX);
+            if (toOtherSurface)
+            {
+                candidates = platforms.Where(p => p != origin).ToList();
+            }
         }
 
         var landing = _physics.FindLandingPlatform(X, previousY, newY, candidates);

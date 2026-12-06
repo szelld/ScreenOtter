@@ -37,14 +37,31 @@ A karakter `w` szélességéhez és `h` magasságához mérve:
 - Elrugaszkodáskor az utasítás `Hold` lesz, így landolás után nem ugrik újra; utána az akció dönt.
 - Megfogáskor az ugrás megszűnik, elengedés után a szokásos módon esik.
 
+## Mely ablakok számítanak
+
+A járható felületeket az OS motor adja ([platform-javaslat](../os_event_engine/platform_provider_proposal.md)). Ebből
+**kimaradnak**:
+- a teljes méretű (maximalizált) és a teljes képernyős ablakok;
+- a minimalizált ablakok;
+- az alkalmazás saját ablakai (az OS Mock View és a konfigurációs ablak).
+
+Ha minden ablak teljes méretű, a karakter csak a tálcát látja, így magától nem ugrik. Kipróbáláshoz legyen egy nem
+teljes méretű ablak a képernyőn, legfeljebb 2,5 karaktermagasságnyira a karakter fölött vagy alatta.
+
 ## Kipróbálás
 
 Az OS Mock View **Ugrás** gombja azonnal kér egy ugrást (`ICharacterActionTrigger.RequestJump`).
-- Az esélyt és a szünetet figyelmen kívül hagyja, a futó akciót megszakítja.
-- Legfeljebb 30 másodpercig vár, amíg a karakter a talajon van, és van elérhető cél.
+- Az esélyt és a szünetet figyelmen kívül hagyja, és a futó akciót megszakítja.
+- Ha nincs elérhető másik felület, a karakter a **saját felületén szökken előre** legfeljebb 2,5 szélességnyit (a nézési irányba, a szélén visszafelé). Így a gomb mindig látható ugrást ad.
+- Ha a karakter a levegőben van, legfeljebb 30 másodpercig vár.
+- Az eredményt az ablak alján lévő felirat mutatja: a kérés elindult, vagy nem indulhatott el (`ICharacterActionTrigger.LastRequest`). Ugyanez érvényes az unatkozós gombokra is.
 - Az akciónak bekapcsolva kell lennie.
 
 Lásd még: [boredom_test_buttons.md](./boredom_test_buttons.md).
+
+## Ugrás az elejtett kagylóért
+
+Ha a karakter a [kagylóelhagyás](./actions.md#kellék-elejtése-propdrop) után más felületre kerül, mint a kagyló, egy ideig szomorkodik. Utána ugyanezzel az ugrással (`MovementDirective.JumpTo`, ugyanazokkal az elérhetőségi feltételekkel: `JumpAction.Reach`) átugrik a kagyló felületére, és felveszi. Ez a kagylóelhagyás része, nem kell hozzá bekapcsolt `Jump` akció.
 
 ## Képek
 
@@ -66,7 +83,8 @@ Lásd még: [boredom_test_buttons.md](./boredom_test_buttons.md).
 ## Tesztek
 
 - [`JumpToTests`](../../tests/CharacterEngine.Tests/StateMachine/JumpToTests.cs): várakozás és fordulás, a csúcs magassága, landolás a célpontra, nincs visszaesés a kiinduló felületre, eltűnő cél, megfogás.
-- [`JumpActionTests`](../../tests/CharacterEngine.Tests/Actions/JumpActionTests.cs): a fázisok, ugrás felfelé és a tálcára, nincs cél esetén séta, túl keskeny vagy túl távoli cél, véletlen választás, megfogás, sikertelen esély, kért ugrás.
+- [`JumpActionTests`](../../tests/CharacterEngine.Tests/Actions/JumpActionTests.cs): a fázisok, ugrás felfelé és a tálcára, nincs cél esetén séta, túl keskeny vagy túl távoli cél, véletlen választás, megfogás, sikertelen esély, kért ugrás, szökkenés a saját felületen (előre és a szélén visszafelé), elévült kérés jelzése.
+- [`ViewModelTests`](../../tests/OsEventEngine.Tests/ViewModelTests.cs): az Ugrás gomb és a kérés kimenetelének kiírása.
 
 ## Egyeztetendő pontok és korlátok
 

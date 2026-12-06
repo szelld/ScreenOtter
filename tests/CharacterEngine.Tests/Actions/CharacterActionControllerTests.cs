@@ -287,6 +287,61 @@ public class CharacterActionControllerTests
     }
 
     [Fact]
+    public void PropDrop_OtherReachablePlatform_IsSadForAWhile_ThenJumpsOverAndPicksItUp()
+    {
+        var drop = FakeActionProvider.PropDrop(chance: 100, min: 1, max: 1);
+        var shelf = new PlatformSegment(Y: 400, LeftX: 100, RightX: 300); // 100 px-rel feljebb: elérhető (2,5 · 60)
+        _platforms = [Floor, shelf];
+        _provider.Actions = [drop];
+
+        // A polcon ejti el a kelléket, aztán a felhasználó a talajra viszi.
+        Land(x: 200, platform: shelf);
+        StepTimes(TicksUntilWalking + OneShotTicks);
+        Land(x: 600);
+
+        // Megrémül, a polc alatti legközelebbi pontra sétál, és ott szomorkodik.
+        StepUntil(f => f.MovementAnimation == drop.Animations[CharacterActionPhase.Sad]);
+        var sadTicks = 0;
+        while (!_model.IsJumping && sadTicks < 200)
+        {
+            var frame = Step();
+            if (!_model.IsJumping && frame.MovementAnimation == drop.Animations[CharacterActionPhase.Sad])
+            {
+                sadTicks++;
+            }
+        }
+
+        // Kb. 4 s után rájön, és átugrik (kellék nélküli képekkel).
+        Assert.InRange(sadTicks, (int)(CharacterActionController.SadSecondsBeforeJump / 0.1) - 2, (int)(CharacterActionController.SadSecondsBeforeJump / 0.1) + 1);
+        Assert.True(_model.IsJumping);
+        Assert.Same(drop.Animations[CharacterActionPhase.EmptyFalling], Step().MovementAnimation);
+
+        // A polcra érkezik, érte rohan, és felveszi.
+        var picked = StepUntil(f => f.MovementAnimation == drop.Animations[CharacterActionPhase.PickUp]);
+        Assert.Equal(shelf.Y, _model.Y);
+        Assert.Null(picked.Prop);
+    }
+
+    [Fact]
+    public void PropDrop_OtherPlatformTooHigh_StaysSadAndDoesNotJump()
+    {
+        var drop = FakeActionProvider.PropDrop(chance: 100, min: 1, max: 1);
+        var shelf = new PlatformSegment(Y: 300, LeftX: 100, RightX: 300); // 200 px-rel feljebb: túl magas
+        _platforms = [Floor, shelf];
+        _provider.Actions = [drop];
+        Land(x: 200, platform: shelf);
+        StepTimes(TicksUntilWalking + OneShotTicks);
+        Land(x: 600);
+
+        StepUntil(f => f.MovementAnimation == drop.Animations[CharacterActionPhase.Sad]);
+        for (int i = 0; i < 100; i++)
+        {
+            Assert.Same(drop.Animations[CharacterActionPhase.Sad], Step().MovementAnimation);
+            Assert.False(_model.IsJumping);
+        }
+    }
+
+    [Fact]
     public void PropDrop_WhileHeld_ShowsTheEmptyHandedDraggingAnimation()
     {
         var drop = FakeActionProvider.PropDrop(chance: 100, min: 30, max: 30);

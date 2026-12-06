@@ -182,21 +182,15 @@ public class JumpActionTests
     }
 
     [Fact]
-    public void RequestedJump_IgnoresChanceAndCooldown_AndWaitsForATarget()
+    public void RequestedJump_IgnoresChanceAndCooldown()
     {
         var jump = FakeActionProvider.Jump(chance: 0, cooldownSeconds: 600);
         var window = new PlatformSegment(Y: 420, LeftX: 600, RightX: 800);
-        _platforms = [Floor];
+        _platforms = [Floor, window];
         _provider.Actions = [jump];
         Land(400, Floor);
 
         Assert.True(_controller.RequestJump());
-        for (int i = 0; i < 20; i++)
-        {
-            Assert.Null(Step().MovementAnimation); // nincs hova ugrani: vár
-        }
-
-        _platforms = [Floor, window];
         StepUntil(f => f.MovementAnimation == jump.Animations[CharacterActionPhase.End]);
         Assert.Equal(window.Y, _model.Y);
         StepUntil(f => f.MovementAnimation is null);
@@ -205,6 +199,74 @@ public class JumpActionTests
         Assert.True(_controller.RequestJump());
         StepUntil(f => f.MovementAnimation == jump.Animations[CharacterActionPhase.End]);
         Assert.Equal(Floor.Y, _model.Y);
+    }
+
+    [Fact]
+    public void RequestedJump_WithNoOtherSurface_HopsForwardOnItsOwn()
+    {
+        var jump = FakeActionProvider.Jump(chance: 0);
+        _provider.Actions = [jump];
+        Land(400, Floor);
+        Assert.False(_model.IsFacingLeft);
+
+        Assert.True(_controller.RequestJump());
+        Step();
+        Assert.Equal(ActionRequestState.Started, _controller.LastRequest!.State);
+        Assert.Equal(CharacterActionKind.Jump, _controller.LastRequest.Kind);
+
+        StepUntil(_ => _model.IsJumping);
+        StepUntil(f => f.MovementAnimation == jump.Animations[CharacterActionPhase.End]);
+
+        Assert.Equal(Floor.Y, _model.Y);
+        Assert.Equal(400 + (CharacterActionController.JumpHopRatio * 80), _model.X, 6);
+    }
+
+    [Fact]
+    public void RequestedJump_HopsBackwardsAtTheEdge()
+    {
+        var edge = new PlatformSegment(Y: 500, LeftX: 0, RightX: 450);
+        _platforms = [edge];
+        _provider.Actions = [FakeActionProvider.Jump(chance: 0)];
+        Land(420, edge);
+
+        _controller.RequestJump();
+        StepUntil(_ => _model.IsJumping);
+        StepUntil(_ => !_model.IsJumping && _model.State == MovementState.Idle);
+
+        Assert.Equal(420 - (CharacterActionController.JumpHopRatio * 80), _model.X, 6);
+    }
+
+    [Fact]
+    public void AutomaticJump_DoesNotHopOnItsOwnSurface()
+    {
+        _provider.Actions = [FakeActionProvider.Jump(chance: 100)];
+        Land(400, Floor);
+
+        WaitForWalkStart();
+
+        Assert.Null(_controller.ActiveActionName);
+    }
+
+    [Fact]
+    public void RequestThatCannotStart_IsReportedAsExpired()
+    {
+        _provider.Actions = [FakeActionProvider.Jump(chance: 0)];
+        Land(400, Floor);
+        _model.SetPosition(400, 100); // a levegőben: nem indulhat
+
+        _controller.RequestJump();
+        Assert.Equal(ActionRequestState.Pending, _controller.LastRequest!.State);
+        for (int i = 0; i < (int)(CharacterActionController.RequestLifetime / Tick) + 5 && _model.State == MovementState.Falling; i++)
+        {
+            Step(mouseDown: true, cursorX: _model.X, cursorY: _model.Y - 10); // végig fogják
+        }
+
+        for (int i = 0; i < (int)(CharacterActionController.RequestLifetime / Tick) + 5; i++)
+        {
+            Step(mouseDown: true, cursorX: 400, cursorY: 100);
+        }
+
+        Assert.Equal(ActionRequestState.Expired, _controller.LastRequest!.State);
     }
 
     [Fact]
