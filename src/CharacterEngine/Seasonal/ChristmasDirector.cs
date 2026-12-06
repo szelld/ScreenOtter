@@ -51,7 +51,19 @@ public sealed class ChristmasDirector : IChristmasTrigger
     /// <summary>A hófolt sugara a képernyő rövidebb oldalának arányában.</summary>
     internal const double SplatRadiusRatio = 0.3;
 
-    private const int MaxFlakes = 700;
+    /// <summary>
+    /// A havazás csak a karakter körüli kis területen van (a teljes képernyőn zavaró és lassú lenne): a karakter
+    /// szélességének ennyiszerese széles, a karakter közepéhez igazítva.
+    /// </summary>
+    public const double SnowAreaWidthRatio = 3.2;
+
+    /// <summary>A havazás területe a karakter magasságának ennyiszerese magas, a talppontjáig.</summary>
+    public const double SnowAreaHeightRatio = 2.6;
+
+    /// <summary>A terület szélein a pelyhek ekkora sávban (a méret arányában) halványulnak el, így nincs éles széle.</summary>
+    public const double SnowEdgeFadeRatio = 0.18;
+
+    public const int MaxFlakes = 220;
     private const int NoRequest = 0;
     private const int Requested = 1;
 
@@ -163,16 +175,18 @@ public sealed class ChristmasDirector : IChristmasTrigger
         StepFlight(dt);
         StepSplat(dt);
         StepGround(dt);
-        StepFlakes(dt, screens);
+        var shown = sceneAnimation ?? shownAnimation;
+        var area = SnowArea(body, shown);
+        StepFlakes(dt, area);
         _previousState = body.State;
 
-        var shown = sceneAnimation ?? shownAnimation;
         var frame = new ChristmasFrame(
             season ? PlaceHat(body, shown) : null,
-            _flakes.Select(f => new Snowflake(f.X, f.Y, f.Radius, f.Opacity)).ToArray(),
+            _flakes.Select(f => f.ToSnowflake(area)).ToArray(),
             BallState(body),
             _splat is { } s ? new SplatState(s.X, s.Y, s.Radius, s.Seed, s.Appear, s.Drip) : null,
-            _ground is { Height: > 0.05 } g ? new GroundSnow(g.Left, g.Right, g.Y, g.Height) : null);
+            _ground is { Height: > 0.05 } g ? new GroundSnow(g.Left, g.Right, g.Y, g.Height) : null,
+            _flakes.Count > 0 ? area : null);
         return new ChristmasStep(frame, sceneAnimation);
     }
 
@@ -545,34 +559,37 @@ public sealed class ChristmasDirector : IChristmasTrigger
 
     // --- hópelyhek -------------------------------------------------------------------------------------------------
 
-    private void StepFlakes(double dt, IReadOnlyList<ScreenArea> screens)
+    /// <summary>A karakter körüli terület, amelyben havazik: középen a karakter, alul a talppontja.</summary>
+    private static ScreenRect SnowArea(ICharacterPhysicsModel body, IAnimation? shown)
+    {
+        double w = shown is { } a && a.GetWidth() > 0 ? a.GetWidth() : 100;
+        double h = shown is { } b && b.GetHeight() > 0 ? b.GetHeight() : 100;
+        double halfWidth = w * SnowAreaWidthRatio / 2;
+        return new ScreenRect(body.X - halfWidth, body.Y - (h * SnowAreaHeightRatio), body.X + halfWidth, body.Y);
+    }
+
+    /// <summary>
+    /// A pelyhek a területhez képest mozognak (a területtel, azaz a karakterrel együtt vándorolnak), és a terület tetején
+    /// születnek. A hóvihar ugyanebben a területben sűrűbb és gyorsabb.
+    /// </summary>
+    private void StepFlakes(double dt, ScreenRect area)
     {
         double heavyTarget = _stage is Stage.Blizzard or Stage.Knead ? 1.0 : 0.0;
         _heavy = heavyTarget > _heavy ? Math.Min(heavyTarget, _heavy + (dt * 1.25)) : Math.Max(heavyTarget, _heavy - (dt * 0.35));
 
-        if (screens.Count == 0)
-        {
-            _flakes.Clear();
-            return;
-        }
-
-        double left = screens.Min(s => s.Bounds.Left);
-        double right = screens.Max(s => s.Bounds.Right);
-        double top = screens.Min(s => s.Bounds.Top);
-        double bottom = screens.Max(s => s.Bounds.Bottom);
-
-        _lightCarry += 14.0 * LightIntensity * (right - left) / 1000.0 * dt;
+        double width = Math.Max(1.0, area.Width);
+        _lightCarry += 30.0 * LightIntensity * width / 1000.0 * dt;
         while (_lightCarry >= 1.0 && _flakes.Count < MaxFlakes)
         {
             _lightCarry -= 1.0;
-            _flakes.Add(NewFlake(Between(left, right), top, heavy: false));
+            _flakes.Add(NewFlake(Between(0.0, width), heavy: false));
         }
 
-        _heavyCarry += 170.0 * _heavy * Math.Max(0.0, _sceneScreen.Width) / 1000.0 * dt;
+        _heavyCarry += 170.0 * _heavy * width / 1000.0 * dt;
         while (_heavyCarry >= 1.0 && _flakes.Count < MaxFlakes)
         {
             _heavyCarry -= 1.0;
-            _flakes.Add(NewFlake(Between(_sceneScreen.Left, _sceneScreen.Right), _sceneScreen.Top, heavy: true));
+            _flakes.Add(NewFlake(Between(0.0, width), heavy: true));
         }
 
         _lightCarry = Math.Min(_lightCarry, 1.0);
@@ -583,15 +600,16 @@ public sealed class ChristmasDirector : IChristmasTrigger
             flake.Step(dt);
         }
 
-        _flakes.RemoveAll(f => f.Y - f.Radius > bottom);
+        double height = area.Height;
+        _flakes.RemoveAll(f => f.Y - f.Radius > height);
     }
 
-    private Flake NewFlake(double x, double top, bool heavy)
+    private Flake NewFlake(double x, bool heavy)
     {
         double radius = heavy ? Between(2.0, 4.6) : Between(1.6, 3.2);
         return new Flake(
             x,
-            top - radius - Between(0.0, 30.0),
+            -radius - Between(0.0, 20.0),
             radius,
             heavy ? Between(140.0, 260.0) : Between(35.0, 75.0),
             heavy ? Between(10.0, 30.0) : Between(8.0, 22.0),
@@ -638,6 +656,7 @@ public sealed class ChristmasDirector : IChristmasTrigger
         Laugh,
     }
 
+    /// <summary>Egy hópehely a havazás területéhez képest (a bal felső sarkától számítva).</summary>
     private sealed class Flake(
         double x, double y, double radius, double speed, double sway, double frequency, double phase, double opacity)
     {
@@ -657,6 +676,19 @@ public sealed class ChristmasDirector : IChristmasTrigger
             Y += speed * dt;
             _phase += frequency * 2 * Math.PI * dt;
             X = _baseX + (Math.Sin(_phase) * sway);
+        }
+
+        /// <summary>A pehely a képernyőn; a terület szélein (és a tetején, alján) elhalványul.</summary>
+        public Snowflake ToSnowflake(ScreenRect area)
+        {
+            // A lengedezés a területen kívülre is vihetné: a szélén tartjuk, ahol amúgy is átlátszó.
+            double x = Math.Clamp(X, 0.0, area.Width);
+            double fadeX = Math.Max(1.0, area.Width * SnowEdgeFadeRatio);
+            double fadeY = Math.Max(1.0, area.Height * SnowEdgeFadeRatio);
+            double edge = Math.Min(
+                Math.Clamp(Math.Min(x, area.Width - x) / fadeX, 0.0, 1.0),
+                Math.Clamp(Math.Min(Y + Radius, area.Height - Y) / fadeY, 0.0, 1.0));
+            return new Snowflake(area.Left + x, area.Top + Y, Radius, Opacity * edge);
         }
     }
 

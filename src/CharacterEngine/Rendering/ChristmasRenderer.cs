@@ -14,9 +14,6 @@ using CharacterEngine.Seasonal;
 /// </summary>
 internal sealed class ChristmasRenderer
 {
-    private static readonly Brush FlakeBrush = Frozen(new RadialGradientBrush(
-        Color.FromArgb(255, 255, 255, 255), Color.FromArgb(210, 214, 226, 240)));
-
     private static readonly Brush SnowBrush = Frozen(new RadialGradientBrush(
         new GradientStopCollection
         {
@@ -37,7 +34,7 @@ internal sealed class ChristmasRenderer
 
     private static readonly Brush EdgeBrush = Frozen(new SolidColorBrush(Color.FromRgb(176, 194, 214)));
 
-    private readonly List<Ellipse> _flakes = [];
+    private readonly SnowLayer _snow = new();
     private Canvas? _target;
     private Canvas? _groundLayer;
     private Canvas? _hatLayer;
@@ -66,7 +63,7 @@ internal sealed class ChristmasRenderer
         Attach(target);
         DrawGround(frame.GroundSnow);
         DrawHat(frame.Hat);
-        DrawFlakes(frame.Snowflakes);
+        _snow.Update(frame.SnowArea, frame.Snowflakes);
         DrawBall(frame.Snowball);
         DrawSplat(frame.Splat);
     }
@@ -107,6 +104,11 @@ internal sealed class ChristmasRenderer
             foreach (var layer in Layers())
             {
                 target.Children.Add(layer);
+            }
+
+            if (!_frontLayer.Children.Contains(_snow))
+            {
+                _frontLayer.Children.Add(_snow);
             }
 
             _target = target;
@@ -190,31 +192,67 @@ internal sealed class ChristmasRenderer
         Canvas.SetTop(_hat, hat.Y - pivotY);
     }
 
-    private void DrawFlakes(IReadOnlyList<Snowflake> flakes)
+    /// <summary>
+    /// A hópelyhek egyetlen elemen, a havazás kis területén: pelyhenként egy-egy WPF elem helyett egy rajzolás, és csak ez a
+    /// terület rajzolódik újra (a teljes képernyős, átlátszó ablakon a sok külön elem akadozást okozott).
+    /// </summary>
+    private sealed class SnowLayer : FrameworkElement
     {
-        while (_flakes.Count < flakes.Count)
+        private const int OpacityLevels = 16;
+        private static readonly Brush[] Brushes = Enumerable.Range(0, OpacityLevels + 1)
+            .Select(level => Frozen(new RadialGradientBrush(
+                Color.FromArgb(255, 255, 255, 255), Color.FromArgb(210, 214, 226, 240))
+            { Opacity = level / (double)OpacityLevels }))
+            .ToArray();
+
+        private IReadOnlyList<Snowflake> _flakes = [];
+        private double _left;
+        private double _top;
+
+        public SnowLayer()
         {
-            var ellipse = new Ellipse { Fill = FlakeBrush };
-            _flakes.Add(ellipse);
-            _frontLayer!.Children.Add(ellipse);
+            IsHitTestVisible = false;
+            ClipToBounds = true;
         }
 
-        for (int i = 0; i < _flakes.Count; i++)
+        public void Update(MonkeyStack.Core.Character.ScreenRect? area, IReadOnlyList<Snowflake> flakes)
         {
-            var ellipse = _flakes[i];
-            if (i >= flakes.Count)
+            if (area is not { } a || flakes.Count == 0)
             {
-                ellipse.Visibility = Visibility.Collapsed;
-                continue;
+                if (_flakes.Count > 0)
+                {
+                    _flakes = [];
+                    Visibility = Visibility.Collapsed;
+                }
+
+                return;
             }
 
-            var flake = flakes[i];
-            ellipse.Visibility = Visibility.Visible;
-            ellipse.Width = flake.Radius * 2;
-            ellipse.Height = flake.Radius * 2;
-            ellipse.Opacity = flake.Opacity;
-            Canvas.SetLeft(ellipse, flake.X - flake.Radius);
-            Canvas.SetTop(ellipse, flake.Y - flake.Radius);
+            Visibility = Visibility.Visible;
+            (_left, _top, _flakes) = (a.Left, a.Top, flakes);
+            Canvas.SetLeft(this, a.Left);
+            Canvas.SetTop(this, a.Top);
+            if (Width != a.Width || Height != a.Height)
+            {
+                Width = a.Width;
+                Height = a.Height;
+            }
+
+            InvalidateVisual();
+        }
+
+        protected override void OnRender(DrawingContext context)
+        {
+            foreach (var flake in _flakes)
+            {
+                int level = (int)Math.Round(Math.Clamp(flake.Opacity, 0.0, 1.0) * OpacityLevels);
+                if (level == 0)
+                {
+                    continue;
+                }
+
+                context.DrawEllipse(Brushes[level], null, new Point(flake.X - _left, flake.Y - _top), flake.Radius, flake.Radius);
+            }
         }
     }
 

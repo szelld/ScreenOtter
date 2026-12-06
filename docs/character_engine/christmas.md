@@ -9,13 +9,21 @@ December 1-től január 31-ig a [Screenmate (Karakter)](../../README.md#screenma
 | Elem | Mikor | Mit csinál |
 |---|---|---|
 | **Mikulássapka** | egész időszakban | a karakter fején ül, minden pózban a fejtetőn (séta, medence, függőágy, esés), tükrözve, ha balra néz. Lógás (megragadás) és a kagyló feje fölé emelése közben nincs sapka. |
-| **Enyhe havazás** | időnként: az első 20–60 s után, aztán 3–8 percenként, 40–90 s-ig | apró pelyhek az összes monitoron, lengedezve; az elején és a végén 5 s alatt erősödik, illetve gyengül. |
+| **Enyhe havazás** | időnként: az első 20–60 s után, aztán 3–8 percenként, 40–90 s-ig | apró pelyhek, lengedezve, csak a karakter körüli kis területen (lásd [A havazás területe](#a-havazás-területe)); az elején és a végén 5 s alatt erősödik, illetve gyengül. |
 | **Hógolyós jelenet** | tétlenség kezdetén 8% eséllyel, legfeljebb 6 percenként | lásd lent. |
+
+### A havazás területe
+
+A havazás (az enyhe és a hóvihar is) csak a karakter körüli kis területen van, amely a karakterrel együtt mozog:
+- **Méret:** a karakter szélességének 3,2-szerese, magasságának 2,6-szerese, alul a talppontjáig.
+- **Szélek:** a terület szélein a pelyhek elhalványulnak, így nincs éles kerete.
+- **Miért:** a teljes képernyős havazás zavaró volt, és akadozott. Pelyhenként egy-egy WPF elem került az egész képernyős, átlátszó overlay ablakra, egyszerre akár 700 darab.
+- **Most:** legfeljebb 220 pehely van, és egyetlen elem rajzolja ki őket, csak ezen a területen.
 
 ### A hógolyós jelenet
 
 1. **Megfordul** a képernyő közepe felé, ha háttal áll neki (pár lépés arra).
-2. **Hóvihar** (4 s): hirtelen erősen havazni kezd a karakter monitorán, és a hó a karakter lába elé hullik (legfeljebb 9 px vastag réteg a felületén, ±150 px).
+2. **Hóvihar** (4 s): hirtelen erősen havazni kezd a karakter körül, és a hó a karakter lába elé hullik (legfeljebb 9 px vastag réteg a felületén, ±150 px).
 3. **Gyúrás** (2,8 s): a mancsai között egyre nagyobb hógolyót gyúr.
 4. **Dobás**: hátralendíti a karját, és a munkaterület közepe felé dobja a hógolyót.
 5. **Repülés** (0,85 s): a hógolyó ívben repül, és egyre nagyobb, mintha a felhasználó felé jönne (a sugara 1/(1 − k·t) szerint nő, a végén a hófolt negyede).
@@ -32,7 +40,7 @@ Ha a karaktert közben megfogják vagy leesik, vagy egy [akció](./actions.md) i
 | [`ChristmasDirector`](../../src/CharacterEngine/Seasonal/ChristmasDirector.cs) | Az időszak, a havazás, a jelenet és a sapka helye. Lépésenként egy megváltoztathatatlan [`ChristmasFrame`](../../src/CharacterEngine/Seasonal/ChristmasFrame.cs)-et ad. |
 | [`PoseCatalog`](../../src/CharacterEngine/Seasonal/PoseCatalog.cs) | Felismeri a képkockát (melyik karakter, melyik póz), és megadja, hová kerül a sapka. |
 | [`SnowballSceneAnimations`](../../src/CharacterEngine/Seasonal/SnowballSceneAnimations.cs) | Egy karakter saját képsorai a jelenethez (Kagylónál: gyúrás, dobás, nevetés). |
-| [`ChristmasRenderer`](../../src/CharacterEngine/Rendering/ChristmasRenderer.cs) | Kirajzolás saját rétegekre: a hó a karakter mögé, a sapka az overlay-ek fölé, a pelyhek és a hógolyó fölé, a hófolt legfelülre. A WPF elemeket újrahasznosítja. |
+| [`ChristmasRenderer`](../../src/CharacterEngine/Rendering/ChristmasRenderer.cs) | Kirajzolás saját rétegekre: a hó a karakter mögé, a sapka az overlay-ek fölé, a pelyhek és a hógolyó fölé, a hófolt legfelülre. A WPF elemeket újrahasznosítja; az összes hópelyhet egyetlen, a havazás területére méretezett elem rajzolja. |
 
 A [`RenderManager`](../../src/CharacterEngine/Rendering/RenderManager.cs) a fizika és az akciók után lépteti a `ChristmasDirector`-t (7. lépés), és a `ChristmasFrame` a [`CharacterRenderSnapshot`](../../src/CharacterEngine/Rendering/CharacterRenderSnapshot.cs) `Christmas` mezőjében jut a UI szálra. Az [`App`](../../src/CharacterEngine/App.xaml.cs) hozza létre (`SharedChristmasDirector`).
 

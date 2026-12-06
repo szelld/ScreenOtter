@@ -1,6 +1,7 @@
 namespace CharacterEngine.Seasonal;
 
 using System.Windows.Media.Imaging;
+using MonkeyStack.Core.Character;
 
 /// <summary>
 /// A karácsonyi mód egy lépésének megjelenése (docs/character_engine/christmas.md): megváltoztathatatlan, a
@@ -12,12 +13,16 @@ using System.Windows.Media.Imaging;
 /// <param name="Snowball">A hógolyó a mancsban vagy repülés közben, ha van.</param>
 /// <param name="Splat">A képernyőre csapódott hó, ha van.</param>
 /// <param name="GroundSnow">A karakter felületére hullott hó, ha van.</param>
+/// <param name="SnowArea">
+/// A karakter körüli kis terület, amelyben havazik (a hópelyhek ezen belül vannak); <c>null</c>, ha nem havazik.
+/// </param>
 public sealed record ChristmasFrame(
     HatPlacement? Hat,
     IReadOnlyList<Snowflake> Snowflakes,
     SnowballState? Snowball = null,
     SplatState? Splat = null,
-    GroundSnow? GroundSnow = null)
+    GroundSnow? GroundSnow = null,
+    ScreenRect? SnowArea = null)
 {
     /// <summary>Nincs semmi karácsonyi a képernyőn.</summary>
     public static ChristmasFrame Empty { get; } = new(null, []);

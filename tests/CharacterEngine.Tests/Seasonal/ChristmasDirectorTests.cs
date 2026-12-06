@@ -171,6 +171,50 @@ public class ChristmasDirectorTests
     }
 
     [Fact]
+    public void Snow_FallsOnlyInASmallAreaAroundTheCharacter_AndMovesWithIt()
+    {
+        _today = new DateTime(2026, 6, 1);
+        var director = Director();
+        Land(director);
+        director.RequestSnowfall();
+
+        var step = StepUntil(director, s => s.Frame.Snowflakes.Count > 10, max: 200);
+        var area = step.Frame.SnowArea!.Value;
+        double x = _model.X;
+        Assert.Equal(x - (100 * ChristmasDirector.SnowAreaWidthRatio / 2), area.Left, 6);
+        Assert.Equal(x + (100 * ChristmasDirector.SnowAreaWidthRatio / 2), area.Right, 6);
+        Assert.Equal(Floor.Y, area.Bottom, 6);
+        Assert.Equal(Floor.Y - (100 * ChristmasDirector.SnowAreaHeightRatio), area.Top, 6);
+        Assert.All(step.Frame.Snowflakes, f =>
+        {
+            Assert.InRange(f.X, area.Left, area.Right);
+            Assert.InRange(f.Y, area.Top - 30, area.Bottom);
+        });
+
+        // A karakter tovább sétál: a terület (és vele a pelyhek) követi.
+        step = StepUntil(director, _ => Math.Abs(_model.X - x) > 30, max: 200);
+        Assert.Equal(_model.X, (step.Frame.SnowArea!.Value.Left + step.Frame.SnowArea.Value.Right) / 2, 6);
+        Assert.All(step.Frame.Snowflakes, f => Assert.InRange(f.X, step.Frame.SnowArea.Value.Left, step.Frame.SnowArea.Value.Right));
+    }
+
+    [Fact]
+    public void Snow_FadesOutAtTheEdgesOfItsArea()
+    {
+        _today = new DateTime(2026, 6, 1);
+        var director = Director();
+        Land(director);
+        director.RequestSnowfall();
+
+        var step = StepUntil(director, s => s.Frame.Snowflakes.Count > 30, max: 300);
+        var area = step.Frame.SnowArea!.Value;
+        double fade = area.Width * ChristmasDirector.SnowEdgeFadeRatio;
+        foreach (var flake in step.Frame.Snowflakes.Where(f => f.X - area.Left < fade / 4 || area.Right - f.X < fade / 4))
+        {
+            Assert.True(flake.Opacity <= 0.26, $"Szélső pehely túl erős: {flake.Opacity}");
+        }
+    }
+
+    [Fact]
     public void NoSnow_OutOfSeason_UntilRequested()
     {
         _today = new DateTime(2026, 6, 1);
@@ -203,6 +247,8 @@ public class ChristmasDirectorTests
         // Hóvihar: sok pehely; gyúrás: a hógolyó a mancsban nő.
         step = StepUntil(director, s => s.Frame.Snowball is not null);
         Assert.True(step.Frame.Snowflakes.Count > 20);
+        Assert.True(step.Frame.Snowflakes.Count <= ChristmasDirector.MaxFlakes);
+        Assert.All(step.Frame.Snowflakes, f => Assert.InRange(f.X, step.Frame.SnowArea!.Value.Left, step.Frame.SnowArea.Value.Right));
         double small = step.Frame.Snowball!.Radius;
         step = Step(director);
         Assert.True(step.Frame.Snowball!.Radius > small);
