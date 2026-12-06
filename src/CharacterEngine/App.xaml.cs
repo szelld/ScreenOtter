@@ -71,6 +71,9 @@ public partial class App : Application
     public static string DatabasePath { get; } = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MonkeyStack", "Kagylo", "config.db");
 
+    /// <summary>Az adatbázis az indítás előtt még nem létezett (első indítás): ekkor a vidra az alapértelmezett.</summary>
+    private readonly bool _newDatabase = !System.IO.File.Exists(DatabasePath);
+
     public App()
     {
         // Saját adatbázis (%LOCALAPPDATA%\MonkeyStack\Kagylo\config.db), hogy a main ág alapértelmezett adatbázisát a
@@ -115,6 +118,13 @@ public partial class App : Application
         {
             // A betöltés végéig a Karakter nem kap animációt; utána a ConfigurationChanged frissíti a koordinátort.
             await _configurationService.InitializeAsync();
+
+            // A vidrás alkalmazás saját beállításai: első indításkor a vidra, és a repóra mutató útvonalak helyett a
+            // saját képek (docs/single_exe.md, "Adatbázis").
+            await KagyloProfile.ApplyAsync(
+                _configurationService,
+                _newDatabase,
+                System.IO.Path.Combine(AppContext.BaseDirectory, "assets"));
         }
         catch (Exception ex)
         {
