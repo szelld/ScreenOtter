@@ -10,5 +10,6 @@ public enum ConfigurationItemKind
     BehaviorRule,
     CharacterSettings,
     MetricPolling,
-    CharacterAction
+    CharacterAction,
+    Character
 }

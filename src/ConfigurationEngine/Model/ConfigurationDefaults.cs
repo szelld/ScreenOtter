@@ -10,8 +10,17 @@ using MonkeyStack.Core.Events;
 /// </summary>
 public static class ConfigurationDefaults
 {
+    /// <summary>Az alapkarakter, Mangó azonosítója (a szállított mozgási animációi ehhez tartoznak).</summary>
+    public const int MangoCharacterId = 1;
+
     /// <summary>Az alapértelmezett karakter beállítások (új példány).</summary>
     public static CharacterSettings CreateCharacterSettings() => new();
+
+    /// <summary>A szállított alapkarakter, Mangó (képei: <c>assets/characters/mango</c>).</summary>
+    public static List<Character> CreateCharacters() =>
+    [
+        new() { Id = MangoCharacterId, Name = "Mangó", Folder = "characters/mango" },
+    ];
 
     /// <summary>A metrika alapértelmezett lekérdezési gyakorisága ezredmásodpercben.</summary>
     public static int PollingIntervalMs(Metric metric) => metric switch
@@ -43,12 +52,13 @@ public static class ConfigurationDefaults
         Id = MovementSourceId(state),
         Name = $"Alap – {state}",
         SourceType = AnimationSourceType.ImageFolder,
-        Path = $"movement/{state.ToString().ToLowerInvariant()}"
+        Path = $"characters/mango/{state.ToString().ToLowerInvariant()}"
     };
 
-    /// <summary>A mozgásállapot alapértelmezett mozgási animációja a megadott forrással.</summary>
-    public static MovementAnimation CreateMovementAnimation(MovementState state, int animationSourceId) => new()
+    /// <summary>A mozgásállapot alapértelmezett mozgási animációja a megadott forrással (és karakterrel).</summary>
+    public static MovementAnimation CreateMovementAnimation(MovementState state, int animationSourceId, int characterId = MangoCharacterId) => new()
     {
+        CharacterId = characterId,
         MovementState = state,
         AnimationSourceId = animationSourceId
     };
@@ -61,7 +71,7 @@ public static class ConfigurationDefaults
     public static List<MovementAnimation> CreateMovementAnimations() =>
         Enum.GetValues<MovementState>().Select(s => CreateMovementAnimation(s, MovementSourceId(s))).ToList();
 
-    /// <summary>A szállított overlay-ek forrásai (képsorozat-mappák az <c>assets/overlays</c> alatt), rögzített azonosítóval.</summary>
+    /// <summary>A szállított overlay-ek forrásai (képsorozat-mappák az <c>assets/characters/mango/overlays</c> alatt), rögzített azonosítóval.</summary>
     public static List<AnimationSource> CreateOverlaySources() =>
     [
         Overlay(KisTuz, "Kis tűz", "kis_tuz"),
@@ -113,7 +123,7 @@ public static class ConfigurationDefaults
         Id = id,
         Name = name,
         SourceType = AnimationSourceType.ImageFolder,
-        Path = $"overlays/{folder}"
+        Path = $"characters/mango/overlays/{folder}"
     };
 
     private static BehaviorRule DefaultRule(

@@ -98,7 +98,7 @@ public sealed class SourceRowViewModel : EditableItemViewModel
     /// <summary>Az útvonal a részletek panelen, a meghajtóval, pl. <c>C:\…\fire_big.gif</c> (view.md, "4. Animációs források").</summary>
     public string DetailsPathText => ShortPath(includeRoot: true);
 
-    /// <summary>A forrást használó mozgásállapotok és szabályok a szerkesztett másolat alapján.</summary>
+    /// <summary>A forrást használó mozgásállapotok (karakterrel, pl. <c>Mangó: Idle</c>), szabályok és akciók a szerkesztett másolat alapján.</summary>
     public IReadOnlyList<string> UsedBy
     {
         get
@@ -110,7 +110,8 @@ public sealed class SourceRowViewModel : EditableItemViewModel
 
             return
             [
-                .. data.MovementAnimations.Where(m => m.AnimationSourceId == Source.Id).Select(m => m.MovementState.ToString()),
+                .. data.MovementAnimations.Where(m => m.AnimationSourceId == Source.Id)
+                    .Select(m => $"{(data.Characters ?? []).FirstOrDefault(c => c.Id == m.CharacterId)?.Name ?? "?"}: {m.MovementState}"),
                 .. data.BehaviorRules.Where(r => r.AnimationSourceId == Source.Id)
                     .Select(r => string.IsNullOrWhiteSpace(r.Name) ? "(névtelen szabály)" : r.Name),
                 .. (data.CharacterActions ?? []).Where(a => a.Animations.Any(x => x.AnimationSourceId == Source.Id))

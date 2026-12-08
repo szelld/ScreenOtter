@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 using MonkeyStack.Core.Animation;
 
 /// <summary>
-/// Egy karakter saját képsorai a hógolyós jelenethez (Kagylónál <c>assets/characters/kagylo/v2/christmas</c>): gyúrás
+/// Egy karakter saját képsorai a hógolyós jelenethez (Kagylónál <c>assets/characters/kagylo/christmas</c>): gyúrás
 /// (ismétlődik), dobás (egyszer) és nevetés (ismétlődik), valamint hogy a hógolyó hol van a képkockákon. A hógolyót nem
 /// a képkockák tartalmazzák, hanem a karácsonyi mód rajzolja, hogy nőhessen, és elrepülhessen.
 /// </summary>
@@ -30,7 +30,7 @@ public sealed record SnowballSceneAnimations(
     /// </summary>
     public static SnowballSceneAnimations? LoadKagylo(string assetsDirectory)
     {
-        string root = Path.Combine(assetsDirectory, "characters", "kagylo", "v2", "christmas");
+        string root = Path.Combine(assetsDirectory, "characters", "kagylo", "christmas");
         var knead = LoadFolder(Path.Combine(root, "gyur"));
         var toss = LoadFolder(Path.Combine(root, "dob"));
         var laugh = LoadFolder(Path.Combine(root, "nevet"));

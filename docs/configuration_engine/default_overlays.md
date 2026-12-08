@@ -6,14 +6,14 @@ Ez a dokumentum az alkalmazással szállított [animációs forrásokat](../../R
 
 ### Alapkarakter: Mangó
 
-A [karakter](../../README.md#screenmate-karakter) alapanimációi egy kis majmot, Mangót mutatják. Minden [mozgásállapothoz](../../README.md#mozgásállapot-alapállapot) egy képsorozat-mappa tartozik az `assets/movement` alatt (100×100 px-es, átlátszó hátterű `frameN.png` képkockák, jobbra néző karakterrel; balra a Karakter View tükröz).
+A [karakter](../../README.md#screenmate-karakter) alapanimációi egy kis majmot, Mangót mutatják. Minden [mozgásállapothoz](../../README.md#mozgásállapot-alapállapot) egy képsorozat-mappa tartozik az `assets/characters/mango` alatt (100×100 px-es, átlátszó hátterű `frameN.png` képkockák, jobbra néző karakterrel; balra a Karakter View tükröz).
 
 | Mozgásállapot | Mappa | Képkocka |
 |---|---|---|
-| `Idle` | `movement/idle` | 16 |
-| `Walking` | `movement/walking` | 8 |
-| `Falling` | `movement/falling` | 6 |
-| `Dragging` | `movement/dragging` | 12 |
+| `Idle` | `characters/mango/idle` | 16 |
+| `Walking` | `characters/mango/walking` | 8 |
+| `Falling` | `characters/mango/falling` | 6 |
+| `Dragging` | `characters/mango/dragging` | 12 |
 
 A források azonosítója és útvonala nem változott (1–4, [`ConfigurationDefaults.CreateMovementSources`](../../src/ConfigurationEngine/Model/ConfigurationDefaults.cs)), csak a képek.
 
@@ -21,7 +21,7 @@ A források azonosítója és útvonala nem változott (1–4, [`ConfigurationDe
 
 ### Overlay-ek és régiók
 
-Az overlay-ek a [környezeti állapotok](../../README.md#környezeti-konfigurálható-állapot) animációi az `assets/overlays` alatt, Mangóhoz igazítva. Az overlay a karakterrel azonos dobozba, a karakter fölé rajzolódik, és nem követi a mozgásállapotot ([schema.md](./schema.md#3-behaviorrule--viselkedési-szabály)). Ezért minden overlay a doboz egy **régiójában** él, ahol a karakter néhány pixeles mozgása nem zavar: a fej fölött, a karakter két oldalán vagy a felső sarkokban.
+Az overlay-ek a [környezeti állapotok](../../README.md#környezeti-konfigurálható-állapot) animációi az `assets/characters/mango/overlays` alatt, Mangóhoz igazítva. Az overlay a karakterrel azonos dobozba, a karakter fölé rajzolódik, és nem követi a mozgásállapotot ([schema.md](./schema.md#3-behaviorrule--viselkedési-szabály)). Ezért minden overlay a doboz egy **régiójában** él, ahol a karakter néhány pixeles mozgása nem zavar: a fej fölött, a karakter két oldalán vagy a felső sarkokban.
 
 Ha sok [triggerfeltétel](../../README.md#triggerfeltétel) teljesül egyszerre, az overlay-ek egymásra kerülnének. Ezt a meglévő [kizáró csoport és prioritás](./schema.md#kiértékelés) oldja meg, új kód nélkül: **a kizáró csoport neve a régió neve**. Egy régióban egyszerre csak a legnagyobb prioritású teljesülő szabály overlay-e látszik, így ha minden szabály igaz, akkor is legfeljebb négy overlay jelenik meg, egymást nem takarva. A prioritás a fontosságot fejezi ki (a tűz fontosabb, mint a hálósapka).
 
@@ -40,7 +40,7 @@ Saját overlay-t a konfigurációs ablakban egy meglévő régió nevével lehet
 
 Első indításkor az alábbi szabályok jönnek létre, mind engedélyezve, 10 képkocka/s sebességgel ([`ConfigurationDefaults.CreateDefaultRules`](../../src/ConfigurationEngine/Model/ConfigurationDefaults.cs)). A mértékegységek: [Metrikák és értéktartományok](./schema.md#metrikák-és-értéktartományok).
 
-| Szabály | Feltétel | Forrás (`overlays/…`) | Régió | Prioritás |
+| Szabály | Feltétel | Forrás (`characters/mango/overlays/…`) | Régió | Prioritás |
 |---|---|---|---|---|
 | Kis tűz | CPU > 60 % | `kis_tuz` (8) | `fejtető` | 40 |
 | Ablakkáosz | ablakok száma > 10 | `ablakkaosz` (12) | `fejtető` | 30 |
@@ -55,7 +55,7 @@ Első indításkor az alábbi szabályok jönnek létre, mind engedélyezve, 10 
 - **A kis és a nagy tűz nem zárja ki egymást:** CPU > 80 %-nál a fejtetőn a kis tűz, oldalt a nagy tűz ég, a kettő együtt adja a nagy tüzet.
 - **A pizsama két szabály** ugyanarra az éjfélen átnyúló időfeltételre: ha a hálósapkát egy fontosabb fejtető-overlay kiszorítja, az álmosság (Zzz) még jelzi az éjszakát.
 - **Az unatkozás** buboréka a jobb felső sarokban van, a légy viszont szándékosan az egész karaktert körberepüli.
-- **Szállított, de szabály nélküli forrás:** `overlays/cetlik` (Cetlik, 12 képkocka) a memóriához, a banánhéjak alternatívájaként; a forrás a konfigurációs ablakban kiválasztható.
+- **Szállított, de szabály nélküli forrás:** `characters/mango/overlays/cetlik` (Cetlik, 12 képkocka) a memóriához, a banánhéjak alternatívájaként; a forrás a konfigurációs ablakban kiválasztható.
 
 A források azonosítói rögzítettek (5–14), a szabályoké 1–9. A források és a szabályok a [`AddDefaultOverlays`](../../src/ConfigurationEngine/Storage/Migrations/) migrációval kerülnek az adatbázisba, így egy törölt alapszabály nem jön vissza újra: a migráció csak egyszer fut.
 

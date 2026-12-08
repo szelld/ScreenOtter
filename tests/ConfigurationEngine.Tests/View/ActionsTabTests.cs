@@ -18,6 +18,8 @@ public sealed class ActionsTabTests : IDisposable
     {
         var data = FakeConfigurationEditor.SampleData();
         data.AnimationSources.AddRange(KagyloDefaults.CreateSources());
+        data.Characters.AddRange(KagyloDefaults.CreateCharacters());
+        data.MovementAnimations.AddRange(KagyloDefaults.CreateMovementAnimations());
         data.CharacterActions = KagyloDefaults.CreateActions();
         _editor = new FakeConfigurationEditor(data, droppedItems: []);
         _viewModel = new ConfigurationWindowViewModel(_editor, new AcceptingDialogs());

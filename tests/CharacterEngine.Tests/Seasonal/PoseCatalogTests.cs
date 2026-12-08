@@ -56,10 +56,10 @@ public class PoseCatalogTests
     }
 
     [Theory]
-    [InlineData("characters/kagylo/v2/idle/frame1.png", 1.0)]
-    [InlineData("characters/kagylo/v2/walking/frame3.png", 1.0)]
-    [InlineData("characters/kagylo/v2/idle/frame5.png", 1.3)]
-    [InlineData("characters/kagylo/v2/christmas/gyur/frame2.png", 0.8)]
+    [InlineData("characters/kagylo/idle/frame1.png", 1.0)]
+    [InlineData("characters/kagylo/walking/frame3.png", 1.0)]
+    [InlineData("characters/kagylo/idle/frame5.png", 1.3)]
+    [InlineData("characters/kagylo/christmas/gyur/frame2.png", 0.8)]
     public void Kagylo_IsRecognised_WithAHat(string frame, double scale)
     {
         var match = PoseCatalog.Load(Assets).Match(Load(frame, scale));
@@ -73,7 +73,7 @@ public class PoseCatalogTests
     [Fact]
     public void Mango_IsRecognised()
     {
-        var match = PoseCatalog.Load(Assets).Match(Load("movement/idle/frame1.png"));
+        var match = PoseCatalog.Load(Assets).Match(Load("characters/mango/idle/frame1.png"));
 
         Assert.NotNull(match);
         Assert.Equal("mango", match.Character);
@@ -83,7 +83,7 @@ public class PoseCatalogTests
     [Fact]
     public void HangingPose_HasNoHat()
     {
-        var match = PoseCatalog.Load(Assets).Match(Load("characters/kagylo/v2/dragging/frame1.png"));
+        var match = PoseCatalog.Load(Assets).Match(Load("characters/kagylo/dragging/frame1.png"));
 
         Assert.NotNull(match);
         Assert.Null(match.Hat);
@@ -92,7 +92,7 @@ public class PoseCatalogTests
     [Fact]
     public void NonCharacterImage_IsNotRecognised()
     {
-        Assert.Null(PoseCatalog.Load(Assets).Match(Load("characters/kagylo/v2/actions/palma_bal/frame1.png")));
+        Assert.Null(PoseCatalog.Load(Assets).Match(Load("characters/kagylo/actions/palma_bal/frame1.png")));
     }
 
     [Fact]
@@ -102,6 +102,6 @@ public class PoseCatalogTests
 
         Assert.Equal(0, catalog.Count);
         Assert.Null(catalog.Hat);
-        Assert.Null(catalog.Match(Load("characters/kagylo/v2/idle/frame1.png")));
+        Assert.Null(catalog.Match(Load("characters/kagylo/idle/frame1.png")));
     }
 }

@@ -23,6 +23,7 @@ public class ConfigurationValidatorTests
         var data = new ConfigurationData
         {
             AnimationSources = [.. ConfigurationDefaults.CreateMovementSources(), .. ConfigurationDefaults.CreateOverlaySources()],
+            Characters = ConfigurationDefaults.CreateCharacters(),
             MovementAnimations = ConfigurationDefaults.CreateMovementAnimations(),
             BehaviorRules = ConfigurationDefaults.CreateDefaultRules(),
             Character = ConfigurationDefaults.CreateCharacterSettings(),
@@ -201,7 +202,7 @@ public class ConfigurationValidatorTests
         var data = TestData.ValidConfiguration();
         data.MovementAnimations.Add(new MovementAnimation { MovementState = MovementState.Walking, AnimationSourceId = 1, FramesPerSecond = 8 });
 
-        AssertSingleError(data, ConfigurationItemKind.MovementAnimation, nameof(MovementState.Walking), nameof(MovementAnimation.MovementState));
+        AssertSingleError(data, ConfigurationItemKind.MovementAnimation, "1:" + nameof(MovementState.Walking), nameof(MovementAnimation.MovementState));
     }
 
     [Fact]
@@ -210,7 +211,7 @@ public class ConfigurationValidatorTests
         var data = TestData.ValidConfiguration();
         data.MovementAnimations.RemoveAll(m => m.MovementState == MovementState.Falling);
 
-        AssertSingleError(data, ConfigurationItemKind.MovementAnimation, nameof(MovementState.Falling), nameof(MovementAnimation.AnimationSourceId));
+        AssertSingleError(data, ConfigurationItemKind.MovementAnimation, "1:" + nameof(MovementState.Falling), nameof(MovementAnimation.AnimationSourceId));
     }
 
     [Theory]
@@ -222,7 +223,7 @@ public class ConfigurationValidatorTests
         var data = TestData.ValidConfiguration();
         data.MovementAnimations.Single(m => m.MovementState == MovementState.Walking).FramesPerSecond = fps;
 
-        AssertSingleError(data, ConfigurationItemKind.MovementAnimation, nameof(MovementState.Walking), nameof(MovementAnimation.FramesPerSecond));
+        AssertSingleError(data, ConfigurationItemKind.MovementAnimation, "1:" + nameof(MovementState.Walking), nameof(MovementAnimation.FramesPerSecond));
     }
 
     [Fact]

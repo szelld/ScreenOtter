@@ -15,6 +15,9 @@ public class CharacterAction
     /// <summary>Megjelenített név.</summary>
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>A karakter (<see cref="Character"/>), amelyhez az akció tartozik; csak az aktív karakter akciói futnak.</summary>
+    public int CharacterId { get; set; } = ConfigurationDefaults.MangoCharacterId;
+
     /// <summary>Kikapcsolt akció tárolódik, de nem indul el.</summary>
     public bool IsEnabled { get; set; } = true;
 

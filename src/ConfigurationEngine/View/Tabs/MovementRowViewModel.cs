@@ -36,7 +36,7 @@ public sealed class MovementRowViewModel : EditableItemViewModel
 
     public override ConfigurationItemKind Kind => ConfigurationItemKind.MovementAnimation;
 
-    public override string ItemKey => ItemKeys.For(State);
+    public override string ItemKey => ItemKeys.For(Movement.CharacterId, State);
 
     /// <summary>
     /// A kiválasztott forrás azonosítója (új forrásnál a negatív ideiglenes azonosító). A legördülő lista üres

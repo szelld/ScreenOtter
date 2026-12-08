@@ -10,10 +10,10 @@ Minden kép 100×100 px-es, átlátszó PNG, jobbra néző karakterrel, a talppo
 
 | Mappa | Leírás |
 |---|---|
-| `v1/{idle,walking,falling,dragging}` | Első változat: Mangó stílusában, vastag körvonallal, két lábon álló figura |
-| `v2/{idle,walking,falling,dragging}` | **Javasolt:** oldalnézet, négy lábon jár, Idle-ben két lábra áll és a kagylót kopogtatja, a feje folyamatosan megy át a testébe; húzáskor macskaként lóg, és a kagylóba kapaszkodik |
+| `../kagylo_v1/{idle,walking,falling,dragging}` | Külön karakter (**Kagyló v1**), az első változat: Mangó stílusában, vastag körvonallal, két lábon álló figura |
+| `{idle,walking,falling,dragging}` | **Javasolt** (a korábbi v2): oldalnézet, négy lábon jár, Idle-ben két lábra áll és a kagylót kopogtatja, a feje folyamatosan megy át a testébe; húzáskor macskaként lóg, és a kagylóba kapaszkodik |
 | `overlays/{goz,kagylokupac,hinarpokroc,buborekok,tengericsillag}` | Vidrás [overlay-ek](./default_overlays.md#overlay-ek-és-régiók) a meglévő régiókhoz |
-| `v2/actions/…` | A két [akció](../character_engine/actions.md) fázisai (lásd lent) |
+| `actions/…` | Az [akciók](../character_engine/actions.md) fázisai (lásd lent) |
 
 ### Overlay-ek
 
@@ -25,7 +25,7 @@ Minden kép 100×100 px-es, átlátszó PNG, jobbra néző karakterrel, a talppo
 | `overlays/buborekok` (12) | `jobb felső` | Álmosság |
 | `overlays/tengericsillag` (12) | `jobb felső` | Unatkozás |
 
-### Akciók képei (`v2/actions`)
+### Akciók képei (`actions`)
 
 | Mappa | Fázis | Képkocka | Mit mutat |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Minden kép 100×100 px-es, átlátszó PNG, jobbra néző karakterrel, a talppo
 | `medence_uszik` | `Loop` | 24 | Hanyatt úszik, a hasán kopogtatja a kagylót, közben egy nagyot ugrik (teljes méretben) és visszaveti magát |
 | `medence_el` | `End` | 30 | Ugyanez visszafelé: feláll, kimászik, a medence összezsugorodik, visszaugrik a mancsába, zsebre teszi, visszalép középre |
 
-### Unatkozás képei (`v2/actions`)
+### Unatkozás képei (`actions`)
 
 A két unatkozós jelenet ([boredom.md](../character_engine/boredom.md)):
 
@@ -54,7 +54,7 @@ A két unatkozós jelenet ([boredom.md](../character_engine/boredom.md)):
 | `fuggoagy_el` | Függőágy, `End` | 14 | Felébred, kiugrik, a függőágy összetekeredik, porfelhő a fák tövénél |
 | `palma_bal`, `palma_jobb` | Függőágy, `LeftProp`, `RightProp` | 12, 12 | A két pálmafa (külön kellék), a lomb lengedezik; a törzs a kép alján középen |
 
-### Ugrás képei (`v2/actions`)
+### Ugrás képei (`actions`)
 
 | Mappa | Fázis | Képkocka | Mit mutat ([jump.md](../character_engine/jump.md)) |
 |---|---|---|---|
@@ -66,7 +66,7 @@ A két unatkozós jelenet ([boredom.md](../character_engine/boredom.md)):
 
 ### Kagylóra váltás
 
-1. **Karakter fül:** a négy mozgásállapothoz válaszd a `Kagyló v2 – Idle / Walking / Falling / Dragging` forrást.
+1. **Karakter fül:** válaszd ki a listából a **Kagyló** karaktert, és nyomd meg az **Aktívvá tesz** gombot ([characters.md](./characters.md#konfigurációs-ablak)). Az akciói (Akciók fül) is az övéi.
 2. **Szabályok fül (opcionális):** a meglévő szabályok forrását cseréld a vidrás overlay-ekre (`Kagyló – Gőz` stb.). A régió (kizáró csoport) maradjon ugyanaz.
 3. **Mentés:** a változás újraindítás nélkül érvényesül.
 

@@ -36,13 +36,20 @@ alapértelmezett adatokkal jön létre.
 
 Induláskor a [`KagyloProfile`](../src/CharacterEngine/KagyloProfile.cs) két dolgot állít be ebben az adatbázisban:
 
-- **Első indításkor** a vidra az alapértelmezett [karakter](../README.md#screenmate-karakter): a Kagyló v2 mozgásképei, a vidrás
+- **Első indításkor** a vidra az alapértelmezett [karakter](../README.md#screenmate-karakter): a Kagyló karakter aktív ([characters.md](configuration_engine/characters.md)), a vidrás
   overlay-ek (a Mangó-megfelelők helyett, [kagylo.md](configuration_engine/kagylo.md#overlay-ek)) és minden akció
   bekapcsolva. A közös migrációkban Mangó marad az alapértelmezett.
 - **Minden indításkor** a repó `assets` mappájába mutató abszolút útvonalakat (pl. ha a forrást a repóból tallózták be)
   az exe-be csomagolt képekre mutató relatív útvonalra cseréli, ha ott ugyanaz a kép megvan. Így az exe nem függ a
   repótól. Ha egy forrás képei nem olvashatók, a karakter a beépített alapra, Mangóra vált vissza, és erre ez
   volt a valószínű magyarázat, amikor egy indításnál a vidra helyett a majom jelent meg.
+
+## Diagnosztika
+
+Az alkalmazás minden (újra)betöltés után felülírja a `%LOCALAPPDATA%\MonkeyStack\Kagylo\screenmate.log` fájlt
+([`StartupDiagnostics`](../src/CharacterEngine/StartupDiagnostics.cs)). Benne van az aktív karakter, mozgásállapotonként a
+forrás útvonala (és hogy létezik-e), a betöltött képkockák száma, valamint a betöltési hibák. Ha nem az a karakter jelenik
+meg, amelyiket vártad, innen látszik, miért.
 
 ## Ikon és parancsikon
 

@@ -103,6 +103,9 @@ public partial class App : Application
 
         StartCharacterView();
 
+        // Diagnosztika minden (újra)betöltés után (docs/single_exe.md, "Diagnosztika").
+        _configurationService.ConfigurationChanged += (_, _) => _ = WriteDiagnosticsAsync();
+
         // Az alkalmazás egyetlen belépési pontja: az overlay ablak nincs a tálcán, és nem kap fókuszt. A kilépés csak
         // innen indul (az App.xaml-ben ShutdownMode="OnExplicitShutdown").
         // Az ikon a kis vidra (Kagyló) egy szállított képkockája (a Konfigurációs motor assets mappájából), hogy a tálcán felismerhető legyen.
@@ -110,7 +113,7 @@ public partial class App : Application
             openSettings: () => OpenConfigurationWindow(),
             openOsTest: () => OpenOsEventWindow(),
             exit: ExitApplication,
-            iconImagePath: System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "characters", "kagylo", "v2", "idle", "frame1.png"));
+            iconImagePath: System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "characters", "kagylo", "idle", "frame1.png"));
         _trayMenu.Show();
         _trayMenu.ShowStartupHint();
 
@@ -135,6 +138,13 @@ public partial class App : Application
                 MessageBoxImage.Warning);
         }
     }
+
+    /// <summary>A futó konfiguráció rövid naplója az adatbázis mellé (<c>screenmate.log</c>).</summary>
+    private Task WriteDiagnosticsAsync() => StartupDiagnostics.WriteAsync(
+        System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DatabasePath)!, "screenmate.log"),
+        DatabasePath,
+        _configurationService,
+        System.IO.Path.Combine(AppContext.BaseDirectory, "assets"));
 
     /// <summary>
     /// A Karakter View bekötése (docs/character_engine/overlay_window.md, "Overlay ablak"): a <see cref="MainWindow"/>-t

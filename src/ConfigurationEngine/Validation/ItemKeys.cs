@@ -24,7 +24,11 @@ internal static class ItemKeys
 
     public static string For(CharacterAction action, int index) => ForId(action.Id, index);
 
-    public static string For(MovementState state) => state.ToString();
+    public static string For(Character character, int index) => ForId(character.Id, index);
+
+    /// <summary>Egy karakter egy mozgásállapota, pl. <c>"2:Idle"</c>.</summary>
+    public static string For(int characterId, MovementState state) =>
+        $"{characterId.ToString(CultureInfo.InvariantCulture)}:{state}";
 
     public static string For(Metric metric) => metric.ToString();
 }

@@ -87,7 +87,7 @@ public sealed class ConfigurationWindowViewModel : ObservableObject
         ToggleDetailsCommand = new RelayCommand(() => IsDetailsOpen = !IsDetailsOpen);
         GoToFirstErrorCommand = new RelayCommand(GoToFirstError, () => HasErrors);
 
-        CharacterTab = new Tabs.CharacterTabViewModel(this);
+        CharacterTab = new Tabs.CharacterTabViewModel(this, browser);
         RulesTab = new Tabs.RulesTabViewModel(this);
         SourcesTab = new Tabs.SourcesTabViewModel(this, browser);
         PollingTab = new Tabs.PollingTabViewModel(this);
@@ -248,7 +248,7 @@ public sealed class ConfigurationWindowViewModel : ObservableObject
     /// <summary>A hiba fülének indexe.</summary>
     public static int TabOf(ConfigurationItemKind kind) => kind switch
     {
-        ConfigurationItemKind.CharacterSettings or ConfigurationItemKind.MovementAnimation => CharacterTabIndex,
+        ConfigurationItemKind.CharacterSettings or ConfigurationItemKind.MovementAnimation or ConfigurationItemKind.Character => CharacterTabIndex,
         ConfigurationItemKind.CharacterAction => ActionsTabIndex,
         ConfigurationItemKind.BehaviorRule => RulesTabIndex,
         ConfigurationItemKind.AnimationSource => SourcesTabIndex,

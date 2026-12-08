@@ -28,6 +28,7 @@ internal static class TestData
             },
             new AnimationSource { Id = 3, Name = "Pizsama", SourceType = AnimationSourceType.ImageFolder, Path = "pyjama" }
         ],
+        Characters = ConfigurationDefaults.CreateCharacters(),
         MovementAnimations =
         [
             new MovementAnimation { MovementState = MovementState.Idle, AnimationSourceId = 1, FramesPerSecond = 8 },

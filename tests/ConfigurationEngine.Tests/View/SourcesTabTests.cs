@@ -41,8 +41,8 @@ public sealed class SourcesTabTests : IDisposable
         var idle = Tab.Sources[0];
         Assert.Equal(4, Tab.Sources.Count);
         Assert.Equal("Képmappa", idle.TypeText);
-        Assert.Equal("movement/idle", idle.PathText);
-        Assert.Equal("Idle, Pizsama", idle.UsedByText);
+        Assert.Equal("characters/mango/idle", idle.PathText);
+        Assert.Equal("Mangó: Idle, Pizsama", idle.UsedByText);
         Assert.Same(idle, Tab.SelectedSource);
     }
 
@@ -52,14 +52,14 @@ public sealed class SourcesTabTests : IDisposable
         await _viewModel.LoadAsync();
 
         Assert.False(Tab.DeleteCommand.CanExecute(null));
-        Assert.Equal("Nem törölhető, használja: Idle, Pizsama", Tab.DeleteToolTip);
+        Assert.Equal("Nem törölhető, használja: Mangó: Idle, Pizsama", Tab.DeleteToolTip);
     }
 
     [Fact]
     public async Task BrowsedFolder_BecomesANewSelectedSourceWithTemporaryIdAndIsChecked()
     {
         await _viewModel.LoadAsync();
-        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "movement", "walking");
+        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "characters", "mango", "walking");
 
         Tab.BrowseFolderCommand.Execute(null);
         var row = Tab.SelectedSource!;
@@ -79,9 +79,9 @@ public sealed class SourcesTabTests : IDisposable
     public async Task NameCollision_GetsANumberRegardlessOfCase()
     {
         await _viewModel.LoadAsync();
-        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "movement", "walking");
+        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "characters", "mango", "walking");
         Tab.BrowseFolderCommand.Execute(null);
-        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "movement", "WALKING");
+        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "characters", "mango", "WALKING");
 
         Tab.BrowseFolderCommand.Execute(null);
 
@@ -121,7 +121,7 @@ public sealed class SourcesTabTests : IDisposable
         Assert.Equal($"{root}\\…\\fire_big.gif", file.DetailsPathText);
         Assert.Equal("…\\pyjama\\", folder.PathText);
         Assert.Equal($"{root}\\…\\pyjama\\", folder.DetailsPathText);
-        Assert.Equal("movement/idle", Tab.Sources[0].DetailsPathText);
+        Assert.Equal("characters/mango/idle", Tab.Sources[0].DetailsPathText);
     }
 
     [Fact]
@@ -195,12 +195,12 @@ public sealed class SourcesTabTests : IDisposable
     public async Task NewSource_CanBeUsedBeforeSavingAndThenCannotBeDeleted()
     {
         await _viewModel.LoadAsync();
-        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "movement", "walking");
+        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "characters", "mango", "walking");
         Tab.BrowseFolderCommand.Execute(null);
 
         _viewModel.CharacterTab.MovementRows.Single(r => r.State == MovementState.Walking).AnimationSourceId = -1;
 
-        Assert.Equal("Walking", Tab.SelectedSource!.UsedByText);
+        Assert.Equal("Mangó: Walking", Tab.SelectedSource!.UsedByText);
         Assert.False(Tab.DeleteCommand.CanExecute(null));
     }
 
@@ -241,7 +241,7 @@ public sealed class SourcesTabTests : IDisposable
     public async Task SavedNewSource_GetsARealIdAndReferencesFollow()
     {
         await _viewModel.LoadAsync();
-        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "movement", "walking");
+        _browser.Folder = Path.Combine(AppContext.BaseDirectory, "assets", "characters", "mango", "walking");
         Tab.BrowseFolderCommand.Execute(null);
         await WaitUntilAsync(() => !Tab.SelectedSource!.IsChecking);
         _viewModel.CharacterTab.MovementRows.Single(r => r.State == MovementState.Walking).AnimationSourceId = -1;
@@ -250,7 +250,7 @@ public sealed class SourcesTabTests : IDisposable
 
         var saved = Tab.Sources.Single(s => s.Source.Name == "walking");
         Assert.True(saved.Source.Id > 0);
-        Assert.Equal("Walking", saved.UsedByText);
+        Assert.Equal("Mangó: Walking", saved.UsedByText);
         Assert.DoesNotContain(_viewModel.SourceOptions, o => o.Id < 0);
     }
 

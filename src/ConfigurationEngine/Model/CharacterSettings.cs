@@ -29,4 +29,7 @@ public class CharacterSettings
 
     /// <summary>Kövesse-e a karakter az egérkurzort.</summary>
     public bool FollowCursor { get; set; } = true;
+
+    /// <summary>Az aktív karakter (<see cref="Character"/>): az ő mozgási animációi és akciói futnak. Alapból Mangó (1).</summary>
+    public int ActiveCharacterId { get; set; } = ConfigurationDefaults.MangoCharacterId;
 }

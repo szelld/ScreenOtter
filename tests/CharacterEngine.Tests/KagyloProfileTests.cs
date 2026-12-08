@@ -49,7 +49,8 @@ public sealed class KagyloProfileTests : IDisposable
             .. ConfigurationDefaults.CreateOverlaySources(),
             .. KagyloDefaults.CreateSources()
         ],
-        MovementAnimations = ConfigurationDefaults.CreateMovementAnimations(),
+        Characters = [.. ConfigurationDefaults.CreateCharacters(), .. KagyloDefaults.CreateCharacters()],
+        MovementAnimations = [.. ConfigurationDefaults.CreateMovementAnimations(), .. KagyloDefaults.CreateMovementAnimations()],
         BehaviorRules = ConfigurationDefaults.CreateDefaultRules(),
         Character = ConfigurationDefaults.CreateCharacterSettings(),
         MetricPollings = ConfigurationDefaults.CreateMetricPollings(),
@@ -66,12 +67,14 @@ public sealed class KagyloProfileTests : IDisposable
         Assert.True(await KagyloProfile.ApplyAsync(_editor, newDatabase: true, Assets));
 
         var data = await Stored();
+        Assert.Equal(KagyloDefaults.KagyloCharacterId, data.Character.ActiveCharacterId);
         Assert.Equal(
-            ["characters/kagylo/v2/idle", "characters/kagylo/v2/walking", "characters/kagylo/v2/falling", "characters/kagylo/v2/dragging"],
-            data.MovementAnimations.OrderBy(m => m.MovementState).Select(m => PathOf(data, m.AnimationSourceId)));
+            ["characters/kagylo/idle", "characters/kagylo/walking", "characters/kagylo/falling", "characters/kagylo/dragging"],
+            data.MovementAnimations.Where(m => m.CharacterId == data.Character.ActiveCharacterId)
+                .OrderBy(m => m.MovementState).Select(m => PathOf(data, m.AnimationSourceId)));
         Assert.Equal("characters/kagylo/overlays/goz", PathOf(data, data.BehaviorRules.Single(r => r.Name == "Kis tűz").AnimationSourceId));
         Assert.Equal("characters/kagylo/overlays/tengericsillag", PathOf(data, data.BehaviorRules.Single(r => r.Name == "Unatkozás").AnimationSourceId));
-        Assert.Equal("overlays/nagy_tuz", PathOf(data, data.BehaviorRules.Single(r => r.Name == "Nagy tűz").AnimationSourceId)); // nincs vidrás megfelelője
+        Assert.Equal("characters/mango/overlays/nagy_tuz", PathOf(data, data.BehaviorRules.Single(r => r.Name == "Nagy tűz").AnimationSourceId)); // nincs vidrás megfelelője
         Assert.All(data.CharacterActions, a => Assert.True(a.IsEnabled));
     }
 
@@ -81,19 +84,19 @@ public sealed class KagyloProfileTests : IDisposable
         Assert.False(await KagyloProfile.ApplyAsync(_editor, newDatabase: false, Assets));
 
         var data = await Stored();
-        Assert.Equal("movement/idle", PathOf(data, data.MovementAnimations.Single(m => m.MovementState == MovementState.Idle).AnimationSourceId));
+        Assert.Equal(ConfigurationDefaults.MangoCharacterId, data.Character.ActiveCharacterId);
     }
 
     [Fact]
     public void AbsolutePathIntoARepoAssetsFolder_BecomesRelative_WhenTheAppHasThatImage()
     {
         var data = ShippedData();
-        data.AnimationSources.Single(s => s.Id == 1).Path = @"C:\Valahol\Repo\assets\characters\kagylo\v2\idle";
+        data.AnimationSources.Single(s => s.Id == 1).Path = @"C:\Valahol\Repo\assets\characters\kagylo\idle";
         data.AnimationSources.Single(s => s.Id == 2).Path = @"D:\Sajat\kepek\walking";
         data.AnimationSources.Single(s => s.Id == 3).Path = @"C:\Valahol\Repo\assets\nincs_ilyen";
         Assert.True(KagyloProfile.MakePathsPortable(data, Assets));
 
-        Assert.Equal("characters/kagylo/v2/idle", PathOf(data, 1));
+        Assert.Equal("characters/kagylo/idle", PathOf(data, 1));
         Assert.Equal(@"D:\Sajat\kepek\walking", PathOf(data, 2)); // nem assets mappa: marad
         Assert.Equal(@"C:\Valahol\Repo\assets\nincs_ilyen", PathOf(data, 3)); // az alkalmazásban nincs ilyen kép: marad
     }

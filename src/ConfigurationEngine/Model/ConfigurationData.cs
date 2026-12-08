@@ -9,6 +9,9 @@ public class ConfigurationData
 {
     public List<AnimationSource> AnimationSources { get; set; } = [];
 
+    /// <summary>A karakterek (legalább egy); az aktív a <see cref="CharacterSettings.ActiveCharacterId"/>.</summary>
+    public List<Character> Characters { get; set; } = [];
+
     public List<MovementAnimation> MovementAnimations { get; set; } = [];
 
     public List<BehaviorRule> BehaviorRules { get; set; } = [];

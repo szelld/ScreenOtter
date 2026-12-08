@@ -249,7 +249,7 @@ Az adatbázist kizárólag EF Core-on keresztül érjük el, ami minden lekérde
 
 - Fájl: `%LOCALAPPDATA%\MonkeyStack\config.db` (nem kell hozzá rendszergazdai jog).
 - Sémaváltozás: EF Core migrációk (`__EFMigrationsHistory` tábla). Indításkor `Database.Migrate()` fut.
-- Első indításkor létrejönnek a karakter beállításai, a mintavételezés alapértékei, valamint a szállított alapanimációk: mozgásállapotonként egy képsorozat-mappa forrás (`movement/idle`, `movement/walking`, `movement/falling`, `movement/dragging`, az `assets` mappához képest) és a hozzá tartozó [mozgási animáció](#2-movementanimation--mozgásállapot-animációja) 10 képkocka/s sebességgel. Szabály nem jön létre; példaszabályok (pl. a [Kiértékelés](#kiértékelés) tüzei és pizsamája) szállított képekkel később bekerülhetnek.
+- Első indításkor létrejönnek a karakter beállításai, a mintavételezés alapértékei, valamint a szállított alapanimációk: mozgásállapotonként egy képsorozat-mappa forrás (`characters/mango/idle`, `characters/mango/walking`, `characters/mango/falling`, `characters/mango/dragging`, az `assets` mappához képest) és a hozzá tartozó [mozgási animáció](#2-movementanimation--mozgásállapot-animációja) 10 képkocka/s sebességgel. Szabály nem jön létre; példaszabályok (pl. a [Kiértékelés](#kiértékelés) tüzei és pizsamája) szállított képekkel később bekerülhetnek.
 
 ---
 

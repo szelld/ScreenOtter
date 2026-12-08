@@ -13,7 +13,7 @@ using MonkeyStack.Core.Character;
 /// </remarks>
 public static class KagyloDefaults
 {
-    private const string Root = "characters/kagylo";
+    private const string Root = "characters";
 
     // Forrásazonosítók.
     private const int V1Idle = 101, V1Walking = 102, V1Falling = 103, V1Dragging = 104;
@@ -25,6 +25,32 @@ public static class KagyloDefaults
     private const int SunStart = 127, SunLoop = 128, SunEnd = 129;
     private const int HammockStart = 130, HammockLoop = 131, HammockEnd = 132, PalmLeft = 133, PalmRight = 134;
     private const int JumpCrouch = 135, JumpFlight = 136, JumpLanding = 137;
+
+    /// <summary>Kagyló (a v2 rajz) karakter azonosítója.</summary>
+    public const int KagyloCharacterId = 2;
+
+    /// <summary>Kagyló első változatának (v1) karakter azonosítója.</summary>
+    public const int KagyloV1CharacterId = 3;
+
+    /// <summary>Kagyló karakterei: a javasolt (v2) és az első változat.</summary>
+    public static List<Character> CreateCharacters() =>
+    [
+        new() { Id = KagyloCharacterId, Name = "Kagyló", Folder = "characters/kagylo" },
+        new() { Id = KagyloV1CharacterId, Name = "Kagyló v1", Folder = "characters/kagylo_v1" },
+    ];
+
+    /// <summary>A két Kagyló karakter mozgási animációi (10 képkocka/s).</summary>
+    public static List<MovementAnimation> CreateMovementAnimations() =>
+    [
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Idle, V2Idle, KagyloCharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Walking, V2Walking, KagyloCharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Falling, V2Falling, KagyloCharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Dragging, V2Dragging, KagyloCharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Idle, V1Idle, KagyloV1CharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Walking, V1Walking, KagyloV1CharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Falling, V1Falling, KagyloV1CharacterId),
+        ConfigurationDefaults.CreateMovementAnimation(MovementState.Dragging, V1Dragging, KagyloV1CharacterId),
+    ];
 
     /// <summary>A kagylóelhagyás akció azonosítója.</summary>
     public const int PropDropActionId = 1;
@@ -44,43 +70,43 @@ public static class KagyloDefaults
     /// <summary>Kagyló összes szállított forrása (képsorozat-mappák), rögzített azonosítóval.</summary>
     public static List<AnimationSource> CreateSources() =>
     [
-        Folder(V1Idle, "Kagyló v1 – Idle", "v1/idle"),
-        Folder(V1Walking, "Kagyló v1 – Walking", "v1/walking"),
-        Folder(V1Falling, "Kagyló v1 – Falling", "v1/falling"),
-        Folder(V1Dragging, "Kagyló v1 – Dragging", "v1/dragging"),
-        Folder(V2Idle, "Kagyló v2 – Idle", "v2/idle"),
-        Folder(V2Walking, "Kagyló v2 – Walking", "v2/walking"),
-        Folder(V2Falling, "Kagyló v2 – Falling", "v2/falling"),
-        Folder(V2Dragging, "Kagyló v2 – Dragging", "v2/dragging"),
-        Folder(Goz, "Kagyló – Gőz", "overlays/goz"),
-        Folder(Kagylokupac, "Kagyló – Kagylókupac", "overlays/kagylokupac"),
-        Folder(Hinarpokroc, "Kagyló – Hínárpokróc", "overlays/hinarpokroc"),
-        Folder(Buborekok, "Kagyló – Buborékok", "overlays/buborekok"),
-        Folder(Tengericsillag, "Kagyló – Tengeri csillag", "overlays/tengericsillag"),
-        Folder(Drop, "Kagyló v2 – Elejtés", "v2/actions/elejt"),
-        Folder(Startle, "Kagyló v2 – Megrémül", "v2/actions/megremul"),
-        Folder(Run, "Kagyló v2 – Rohan", "v2/actions/rohan"),
-        Folder(Sad, "Kagyló v2 – Szomorú", "v2/actions/szomoru"),
-        Folder(PickUp, "Kagyló v2 – Felveszi", "v2/actions/felvesz"),
-        Folder(Prop, "Kagyló v2 – Kagyló a földön", "v2/actions/kagylo_foldon"),
-        Folder(EmptyIdle, "Kagyló v2 – Idle kagyló nélkül", "v2/actions/ures_idle"),
-        Folder(EmptyWalking, "Kagyló v2 – Walking kagyló nélkül", "v2/actions/ures_walking"),
-        Folder(EmptyFalling, "Kagyló v2 – Falling kagyló nélkül", "v2/actions/ures_falling"),
-        Folder(EmptyDragging, "Kagyló v2 – Dragging kagyló nélkül", "v2/actions/ures_dragging"),
-        Folder(PoolStart, "Kagyló v2 – Medence elő", "v2/actions/medence_elo"),
-        Folder(PoolLoop, "Kagyló v2 – Úszik", "v2/actions/medence_uszik"),
-        Folder(PoolEnd, "Kagyló v2 – Medence el", "v2/actions/medence_el"),
-        Folder(SunStart, "Kagyló v2 – Napozás eleje", "v2/actions/napozas_elo"),
-        Folder(SunLoop, "Kagyló v2 – Napozik", "v2/actions/napozas"),
-        Folder(SunEnd, "Kagyló v2 – Napozás vége", "v2/actions/napozas_el"),
-        Folder(HammockStart, "Kagyló v2 – Függőágy eleje", "v2/actions/fuggoagy_elo"),
-        Folder(HammockLoop, "Kagyló v2 – Hintázik", "v2/actions/fuggoagy"),
-        Folder(HammockEnd, "Kagyló v2 – Függőágy vége", "v2/actions/fuggoagy_el"),
-        Folder(PalmLeft, "Kagyló – Pálmafa (bal)", "v2/actions/palma_bal"),
-        Folder(PalmRight, "Kagyló – Pálmafa (jobb)", "v2/actions/palma_jobb"),
-        Folder(JumpCrouch, "Kagyló v2 – Ugrás (guggol)", "v2/actions/ugras_elo"),
-        Folder(JumpFlight, "Kagyló v2 – Ugrás (repül)", "v2/actions/ugras"),
-        Folder(JumpLanding, "Kagyló v2 – Ugrás (landol)", "v2/actions/ugras_le"),
+        Folder(V1Idle, "Kagyló v1 – Idle", "kagylo_v1/idle"),
+        Folder(V1Walking, "Kagyló v1 – Walking", "kagylo_v1/walking"),
+        Folder(V1Falling, "Kagyló v1 – Falling", "kagylo_v1/falling"),
+        Folder(V1Dragging, "Kagyló v1 – Dragging", "kagylo_v1/dragging"),
+        Folder(V2Idle, "Kagyló – Idle", "kagylo/idle"),
+        Folder(V2Walking, "Kagyló – Walking", "kagylo/walking"),
+        Folder(V2Falling, "Kagyló – Falling", "kagylo/falling"),
+        Folder(V2Dragging, "Kagyló – Dragging", "kagylo/dragging"),
+        Folder(Goz, "Kagyló – Gőz", "kagylo/overlays/goz"),
+        Folder(Kagylokupac, "Kagyló – Kagylókupac", "kagylo/overlays/kagylokupac"),
+        Folder(Hinarpokroc, "Kagyló – Hínárpokróc", "kagylo/overlays/hinarpokroc"),
+        Folder(Buborekok, "Kagyló – Buborékok", "kagylo/overlays/buborekok"),
+        Folder(Tengericsillag, "Kagyló – Tengeri csillag", "kagylo/overlays/tengericsillag"),
+        Folder(Drop, "Kagyló – Elejtés", "kagylo/actions/elejt"),
+        Folder(Startle, "Kagyló – Megrémül", "kagylo/actions/megremul"),
+        Folder(Run, "Kagyló – Rohan", "kagylo/actions/rohan"),
+        Folder(Sad, "Kagyló – Szomorú", "kagylo/actions/szomoru"),
+        Folder(PickUp, "Kagyló – Felveszi", "kagylo/actions/felvesz"),
+        Folder(Prop, "Kagyló – Kagyló a földön", "kagylo/actions/kagylo_foldon"),
+        Folder(EmptyIdle, "Kagyló – Idle kagyló nélkül", "kagylo/actions/ures_idle"),
+        Folder(EmptyWalking, "Kagyló – Walking kagyló nélkül", "kagylo/actions/ures_walking"),
+        Folder(EmptyFalling, "Kagyló – Falling kagyló nélkül", "kagylo/actions/ures_falling"),
+        Folder(EmptyDragging, "Kagyló – Dragging kagyló nélkül", "kagylo/actions/ures_dragging"),
+        Folder(PoolStart, "Kagyló – Medence elő", "kagylo/actions/medence_elo"),
+        Folder(PoolLoop, "Kagyló – Úszik", "kagylo/actions/medence_uszik"),
+        Folder(PoolEnd, "Kagyló – Medence el", "kagylo/actions/medence_el"),
+        Folder(SunStart, "Kagyló – Napozás eleje", "kagylo/actions/napozas_elo"),
+        Folder(SunLoop, "Kagyló – Napozik", "kagylo/actions/napozas"),
+        Folder(SunEnd, "Kagyló – Napozás vége", "kagylo/actions/napozas_el"),
+        Folder(HammockStart, "Kagyló – Függőágy eleje", "kagylo/actions/fuggoagy_elo"),
+        Folder(HammockLoop, "Kagyló – Hintázik", "kagylo/actions/fuggoagy"),
+        Folder(HammockEnd, "Kagyló – Függőágy vége", "kagylo/actions/fuggoagy_el"),
+        Folder(PalmLeft, "Kagyló – Pálmafa (bal)", "kagylo/actions/palma_bal"),
+        Folder(PalmRight, "Kagyló – Pálmafa (jobb)", "kagylo/actions/palma_jobb"),
+        Folder(JumpCrouch, "Kagyló – Ugrás (guggol)", "kagylo/actions/ugras_elo"),
+        Folder(JumpFlight, "Kagyló – Ugrás (repül)", "kagylo/actions/ugras"),
+        Folder(JumpLanding, "Kagyló – Ugrás (landol)", "kagylo/actions/ugras_le"),
     ];
 
     /// <summary>Az alapakciók a fázisaik animációival (kikapcsolva).</summary>
@@ -103,6 +129,7 @@ public static class KagyloDefaults
             Id = PropDropActionId,
             Name = "Kagylóelhagyás",
             IsEnabled = false,
+            CharacterId = KagyloCharacterId,
             Kind = CharacterActionKind.PropDrop,
             ChancePercent = 15,
             CooldownSeconds = 60,
@@ -114,6 +141,7 @@ public static class KagyloDefaults
             Id = PoolActionId,
             Name = "Medencézés",
             IsEnabled = false,
+            CharacterId = KagyloCharacterId,
             Kind = CharacterActionKind.Pool,
             ChancePercent = 20,
             CooldownSeconds = 90,
@@ -125,6 +153,7 @@ public static class KagyloDefaults
             Id = SunbatheActionId,
             Name = "Napozás (unatkozás)",
             IsEnabled = false,
+            CharacterId = KagyloCharacterId,
             Kind = CharacterActionKind.Sunbathe,
             ChancePercent = 50,
             CooldownSeconds = 60,
@@ -137,6 +166,7 @@ public static class KagyloDefaults
             Id = HammockActionId,
             Name = "Függőágy (unatkozás)",
             IsEnabled = false,
+            CharacterId = KagyloCharacterId,
             Kind = CharacterActionKind.Hammock,
             ChancePercent = 50,
             CooldownSeconds = 60,
@@ -149,6 +179,7 @@ public static class KagyloDefaults
             Id = JumpActionId,
             Name = "Ugrás másik ablakra",
             IsEnabled = false,
+            CharacterId = KagyloCharacterId,
             Kind = CharacterActionKind.Jump,
             ChancePercent = 25,
             CooldownSeconds = 15,

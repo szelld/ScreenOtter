@@ -42,9 +42,11 @@ internal sealed class AnimationSetBuilder
 
         var movement = new Dictionary<MovementState, IMutableAnimation>();
         var shown = new Dictionary<IMutableAnimation, AnimationSource>(ReferenceEqualityComparer.Instance);
+        // Csak az aktív karakter mozgása és akciói futnak (docs/configuration_engine/characters.md).
+        int activeCharacter = data.Character?.ActiveCharacterId ?? ConfigurationDefaults.MangoCharacterId;
         foreach (var state in Enum.GetValues<MovementState>())
         {
-            var row = data.MovementAnimations.FirstOrDefault(m => m.MovementState == state);
+            var row = data.MovementAnimations.FirstOrDefault(m => m.CharacterId == activeCharacter && m.MovementState == state);
             var configured = row is not null ? sources.GetValueOrDefault(row.AnimationSourceId) : null;
             var fallback = ConfigurationDefaults.CreateMovementSource(state);
             var source = configured ?? fallback;
@@ -85,7 +87,7 @@ internal sealed class AnimationSetBuilder
         }
 
         var actions = new List<ActionAnimations>();
-        foreach (var action in data.CharacterActions.Where(a => a.IsEnabled))
+        foreach (var action in data.CharacterActions.Where(a => a.IsEnabled && a.CharacterId == activeCharacter))
         {
             if (await BuildActionAsync(action, sources, frames, width, height, cancellationToken).ConfigureAwait(false) is { } built)
             {

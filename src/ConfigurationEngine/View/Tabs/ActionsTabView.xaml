@@ -52,6 +52,14 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
+                    <GridViewColumn Header="Karakter" Width="120">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type tabs:ActionRowViewModel}">
+                                <TextBlock Text="{Binding CharacterName}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
+                                           ToolTip="Csak az aktív karakter akciói futnak (Karakter fül → Aktívvá tesz)." />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                     <GridViewColumn Header="Bekapcsolva" Width="90">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type tabs:ActionRowViewModel}">

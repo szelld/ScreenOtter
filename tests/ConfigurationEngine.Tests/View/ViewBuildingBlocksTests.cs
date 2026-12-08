@@ -105,7 +105,7 @@ public sealed class ViewBuildingBlocksTests : IDisposable
             Id = -1,
             Name = "Új",
             SourceType = AnimationSourceType.ImageFolder,
-            Path = "movement/idle"
+            Path = "characters/mango/idle"
         });
         _viewModel.Data.AnimationSources[0].Name = "Átnevezett";
         _viewModel.NotifyEdited();

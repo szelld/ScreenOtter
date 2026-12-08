@@ -33,6 +33,17 @@ public sealed class ActionRowViewModel : EditableItemViewModel
 
     public string Name => string.IsNullOrWhiteSpace(Action.Name) ? "(névtelen akció)" : Action.Name;
 
+    /// <summary>A karakter, amelyhez az akció tartozik (csak az aktív karakter akciói futnak).</summary>
+    public string CharacterName
+    {
+        get
+        {
+            var data = Owner.Data;
+            var name = data?.Characters.FirstOrDefault(c => c.Id == Action.CharacterId)?.Name ?? "?";
+            return data?.Character.ActiveCharacterId == Action.CharacterId ? $"{name} (aktív)" : name;
+        }
+    }
+
     /// <summary>Unatkozós akció: a felhasználó inaktivitására indul, nem véletlenül.</summary>
     public bool IsBoredom => Enum.IsDefined(Action.Kind) && CharacterActionPhases.IsBoredom(Action.Kind);
 

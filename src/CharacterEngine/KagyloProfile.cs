@@ -2,14 +2,15 @@ namespace CharacterEngine;
 
 using System.IO;
 using ConfigurationEngine;
+using ConfigurationEngine.Media;
 using ConfigurationEngine.Model;
 using MonkeyStack.Core.Character;
 
 /// <summary>
 /// A vidrás alkalmazás (ezen az ágon az egyetlen exe, docs/single_exe.md) saját adatbázisának beállítása induláskor:
 /// <list type="number">
-///   <item>Új adatbázisnál a vidra az alapértelmezett: Kagyló v2 mozgásképei, a vidrás overlay-ek és minden akció bekapcsolva
-///   (a szállított alapértelmezés Mangó, ezt a közös migrációk nem változtatják meg).</item>
+///   <item>Új adatbázisnál a vidra az alapértelmezett: a Kagyló karakter aktív, a vidrás overlay-ek és minden akció
+///   bekapcsolva (a szállított alapértelmezés Mangó, ezt a közös migrációk nem változtatják meg).</item>
 ///   <item>Minden indításkor: a repó <c>assets</c> mappájába mutató abszolút útvonalakat az alkalmazás saját (az exe-be
 ///   csomagolt) képeire mutató relatív útvonalra cseréli, ha ott ugyanaz a kép megvan. Így az exe nem függ a repótól: ha
 ///   az abszolút útvonal nem olvasható, a karakter a beépített alapra (Mangóra) váltana vissza.</item>
@@ -22,19 +23,11 @@ public static class KagyloProfile
     /// <summary>Mangó overlay-ének útvonala → a vidrás megfelelőé (docs/configuration_engine/kagylo.md, "Overlay-ek").</summary>
     private static readonly Dictionary<string, string> OverlayReplacements = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["overlays/kis_tuz"] = "characters/kagylo/overlays/goz",
-        ["overlays/bananhejak"] = "characters/kagylo/overlays/kagylokupac",
-        ["overlays/halosapka"] = "characters/kagylo/overlays/hinarpokroc",
-        ["overlays/zzz"] = "characters/kagylo/overlays/buborekok",
-        ["overlays/unatkozas"] = "characters/kagylo/overlays/tengericsillag",
-    };
-
-    private static readonly Dictionary<MovementState, string> MovementPaths = new()
-    {
-        [MovementState.Idle] = "characters/kagylo/v2/idle",
-        [MovementState.Walking] = "characters/kagylo/v2/walking",
-        [MovementState.Falling] = "characters/kagylo/v2/falling",
-        [MovementState.Dragging] = "characters/kagylo/v2/dragging",
+        ["characters/mango/overlays/kis_tuz"] = "characters/kagylo/overlays/goz",
+        ["characters/mango/overlays/bananhejak"] = "characters/kagylo/overlays/kagylokupac",
+        ["characters/mango/overlays/halosapka"] = "characters/kagylo/overlays/hinarpokroc",
+        ["characters/mango/overlays/zzz"] = "characters/kagylo/overlays/buborekok",
+        ["characters/mango/overlays/unatkozas"] = "characters/kagylo/overlays/tengericsillag",
     };
 
     /// <summary>
@@ -72,23 +65,9 @@ public static class KagyloProfile
         bool changed = false;
         foreach (var source in data.AnimationSources)
         {
-            if (!Path.IsPathFullyQualified(source.Path))
+            if (Path.IsPathFullyQualified(source.Path) && PortablePaths.ToRelative(source.Path, assetsDirectory) is { } relative)
             {
-                continue;
-            }
-
-            string normalized = source.Path.Replace('/', '\\');
-            int at = normalized.LastIndexOf("\\assets\\", StringComparison.OrdinalIgnoreCase);
-            if (at < 0)
-            {
-                continue;
-            }
-
-            string relative = normalized[(at + "\\assets\\".Length)..].TrimEnd('\\');
-            string local = Path.Combine(assetsDirectory, relative);
-            if (relative.Length > 0 && (Directory.Exists(local) || File.Exists(local)))
-            {
-                source.Path = relative.Replace('\\', '/');
+                source.Path = relative;
                 changed = true;
             }
         }
@@ -96,18 +75,15 @@ public static class KagyloProfile
         return changed;
     }
 
-    /// <summary>A vidra mint alapértelmezett karakter: mozgásképek, overlay-ek, akciók.</summary>
+    /// <summary>A vidra mint alapértelmezett karakter: a Kagyló karakter aktív, vidrás overlay-ek, akciók bekapcsolva.</summary>
     internal static bool UseKagylo(ConfigurationData data)
     {
         bool changed = false;
-        foreach (var movement in data.MovementAnimations)
+        if (data.Characters.FirstOrDefault(c => c.Id == KagyloDefaults.KagyloCharacterId) is { } kagylo &&
+            data.Character.ActiveCharacterId != kagylo.Id)
         {
-            if (MovementPaths.TryGetValue(movement.MovementState, out var path) && FindByPath(data, path) is { } source &&
-                movement.AnimationSourceId != source.Id)
-            {
-                movement.AnimationSourceId = source.Id;
-                changed = true;
-            }
+            data.Character.ActiveCharacterId = kagylo.Id;
+            changed = true;
         }
 
         foreach (var rule in data.BehaviorRules)

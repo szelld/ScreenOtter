@@ -150,6 +150,7 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
         return new ConfigurationData
         {
             AnimationSources = await context.AnimationSources.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken).ConfigureAwait(false),
+            Characters = await context.Characters.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken).ConfigureAwait(false),
             MovementAnimations = await context.MovementAnimations.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false),
             BehaviorRules = await context.BehaviorRules.AsNoTracking().OrderBy(x => x.Id).ToListAsync(cancellationToken).ConfigureAwait(false),
             Character = await context.CharacterSettings.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1, cancellationToken).ConfigureAwait(false)
@@ -214,6 +215,39 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
             .ToDictionary(x => x.Original.Id, x => x.Entity.Id);
         int MapSourceId(int id) => id < 0 ? sourceIdMap[id] : id;
 
+        // Karakterek: a hivatkozó sorok (mozgás, akciók, beállítások) már törölve vannak, így a töröltek törölhetők. A
+        // meglévők frissülnek, az újak (negatív ideiglenes azonosító) a meglévők után kapnak azonosítót.
+        var keptCharacterIds = data.Characters.Where(c => c.Id > 0).Select(c => c.Id).ToList();
+        await context.Characters.Where(c => !keptCharacterIds.Contains(c.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        var existingCharacterIds = (await context.Characters.Select(c => c.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
+        var newCharacters = new List<(Character Original, Character Entity)>();
+        foreach (var character in data.Characters)
+        {
+            var entity = character.Copy();
+            if (character.Id <= 0)
+            {
+                entity.Id = 0;
+                newCharacters.Add((character, entity));
+            }
+            else if (existingCharacterIds.Contains(character.Id))
+            {
+                context.Characters.Update(entity);
+            }
+            else
+            {
+                context.Characters.Add(entity);
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        context.Characters.AddRange(newCharacters.Select(x => x.Entity));
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var characterIdMap = newCharacters
+            .Where(x => x.Original.Id < 0)
+            .ToDictionary(x => x.Original.Id, x => x.Entity.Id);
+        int MapCharacterId(int id) => id < 0 ? characterIdMap[id] : id;
+
         var newRules = new List<(BehaviorRule Original, BehaviorRule Entity)>();
         foreach (var rule in data.BehaviorRules)
         {
@@ -234,10 +268,13 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
         {
             var entity = movement.Copy();
             entity.AnimationSourceId = MapSourceId(movement.AnimationSourceId);
+            entity.CharacterId = MapCharacterId(movement.CharacterId);
             context.MovementAnimations.Add(entity);
         }
 
-        context.CharacterSettings.Add(data.Character.Copy());
+        var settings = data.Character.Copy();
+        settings.ActiveCharacterId = MapCharacterId(settings.ActiveCharacterId);
+        context.CharacterSettings.Add(settings);
         context.MetricPollings.AddRange(data.MetricPollings.Select(p => p.Copy()));
 
         // Az akciók a szabályokhoz hasonlóan: a meglévő azonosítójúak előbb, az újak utána kapnak azonosítót. A
@@ -246,6 +283,7 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
         foreach (var action in data.CharacterActions)
         {
             var entity = action.Copy();
+            entity.CharacterId = MapCharacterId(action.CharacterId);
             foreach (var animation in entity.Animations)
             {
                 animation.AnimationSourceId = MapSourceId(animation.AnimationSourceId);
@@ -280,6 +318,13 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
             original.Id = entity.Id;
         }
 
+        foreach (var (original, entity) in newCharacters)
+        {
+            original.Id = entity.Id;
+        }
+
+        data.Character.ActiveCharacterId = MapCharacterId(data.Character.ActiveCharacterId);
+
         foreach (var rule in data.BehaviorRules)
         {
             rule.AnimationSourceId = MapSourceId(rule.AnimationSourceId);
@@ -288,6 +333,7 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
         foreach (var movement in data.MovementAnimations)
         {
             movement.AnimationSourceId = MapSourceId(movement.AnimationSourceId);
+            movement.CharacterId = MapCharacterId(movement.CharacterId);
         }
 
         foreach (var (original, entity) in newActions)
@@ -297,6 +343,7 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
 
         foreach (var action in data.CharacterActions)
         {
+            action.CharacterId = MapCharacterId(action.CharacterId);
             foreach (var animation in action.Animations)
             {
                 animation.CharacterActionId = action.Id;
@@ -355,9 +402,33 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
             return reasons;
         }
 
-        foreach (var movement in stored.MovementAnimations)
+        // Karakterek: a hibás kimarad (a mozgási animációi és akciói vele), de legalább egy mindig marad.
+        var keptCharacterIds = new HashSet<int>();
+        for (var i = 0; i < stored.Characters.Count; i++)
         {
-            var key = ItemKeys.For(movement.MovementState);
+            var character = stored.Characters[i];
+            var key = ItemKeys.For(character, i);
+            var reasons = errorsByItem[(ConfigurationItemKind.Character, key)].ToList();
+            if (reasons.Count > 0 || !keptCharacterIds.Add(character.Id))
+            {
+                dropped.Add(new DroppedItem(ConfigurationItemKind.Character, key, character.Name, reasons));
+            }
+            else
+            {
+                result.Characters.Add(character);
+            }
+        }
+
+        if (result.Characters.Count == 0)
+        {
+            var mango = ConfigurationDefaults.CreateCharacters()[0];
+            result.Characters.Add(mango);
+            keptCharacterIds.Add(mango.Id);
+        }
+
+        foreach (var movement in stored.MovementAnimations.Where(m => keptCharacterIds.Contains(m.CharacterId)))
+        {
+            var key = ItemKeys.For(movement.CharacterId, movement.MovementState);
             var reasons = ReasonsWithSource(ConfigurationItemKind.MovementAnimation, key, movement.AnimationSourceId, nameof(MovementAnimation.AnimationSourceId));
             if (reasons.Count == 0)
             {
@@ -373,17 +444,22 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
             dropped.Add(new DroppedItem(ConfigurationItemKind.MovementAnimation, key, key, reasons));
         }
 
-        // A hiányzó (vagy hibás) mozgásállapotok a szállított alapanimációt kapják, így mindig mind a négy szerepel.
-        foreach (var state in Enum.GetValues<MovementState>())
+        // A hiányzó (vagy hibás) mozgásállapotok a szállított alapanimációt kapják, így minden karakternél mind a négy szerepel.
+        foreach (var character in result.Characters)
         {
-            if (!result.MovementAnimations.Any(m => m.MovementState == state))
+            foreach (var state in Enum.GetValues<MovementState>())
             {
-                var sourceId = DefaultMovementSourceId(result.AnimationSources, state);
-                result.MovementAnimations.Add(ConfigurationDefaults.CreateMovementAnimation(state, sourceId));
+                if (!result.MovementAnimations.Any(m => m.CharacterId == character.Id && m.MovementState == state))
+                {
+                    var sourceId = DefaultMovementSourceId(result.AnimationSources, state);
+                    result.MovementAnimations.Add(ConfigurationDefaults.CreateMovementAnimation(state, sourceId, character.Id));
+                }
             }
         }
 
-        result.MovementAnimations.Sort((a, b) => a.MovementState.CompareTo(b.MovementState));
+        result.MovementAnimations.Sort((a, b) => a.CharacterId != b.CharacterId
+            ? a.CharacterId.CompareTo(b.CharacterId)
+            : a.MovementState.CompareTo(b.MovementState));
 
         for (var i = 0; i < stored.BehaviorRules.Count; i++)
         {
@@ -405,6 +481,10 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
             var action = stored.CharacterActions[i];
             var key = ItemKeys.For(action, i);
             var reasons = errorsByItem[(ConfigurationItemKind.CharacterAction, key)].ToList();
+            if (!keptCharacterIds.Contains(action.CharacterId) && !reasons.Any(r => r.PropertyName == nameof(CharacterAction.CharacterId)))
+            {
+                reasons.Add(new ValidationError(ConfigurationItemKind.CharacterAction, key, nameof(CharacterAction.CharacterId), "Az akció karaktere érvénytelen."));
+            }
             foreach (var animation in action.Animations)
             {
                 if (droppedSourceNames.TryGetValue(animation.AnimationSourceId, out var sourceName))
@@ -437,6 +517,12 @@ public sealed class SqliteConfigurationStore : IConfigurationStore
         else
         {
             result.Character = stored.Character;
+        }
+
+        // Az aktív karakter mindig létező karakter (ha kimaradt, az első).
+        if (!keptCharacterIds.Contains(result.Character.ActiveCharacterId))
+        {
+            result.Character.ActiveCharacterId = result.Characters[0].Id;
         }
 
         foreach (var polling in stored.MetricPollings)

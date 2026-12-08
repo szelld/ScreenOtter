@@ -36,6 +36,7 @@ erDiagram
 |---|---|---|
 | `Id` | int | automatikus; új, még nem mentett akciónál negatív ideiglenes azonosító ([Ideiglenes azonosítók](./implementation.md#ideiglenes-azonosítók)) |
 | `Name` | text | 1–64 karakter |
+| `CharacterId` | int | létező [karakter](./characters.md); csak az aktív karakter akciói futnak (a szállítottak Kagylóéi) |
 | `IsEnabled` | bool | a kikapcsolt akció tárolódik, de nem indul |
 | `Kind` | enum | `PropDrop`, `Pool`, `Sunbathe`, `Hammock`, `Jump` ([`CharacterActionKind`](../../src/MonkeyStack.Core/Character/CharacterActions.cs)) |
 | `ChancePercent` | int | 0–100: az indulás esélye minden kiváltó pillanatban; unatkozós fajtánál (`Sunbathe`, `Hammock`) a súlya az unatkozós akciók közötti választásban |

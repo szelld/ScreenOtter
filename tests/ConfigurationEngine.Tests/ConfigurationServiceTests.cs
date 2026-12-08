@@ -73,7 +73,7 @@ public sealed class ConfigurationServiceTests : IDisposable
         await _service.InitializeAsync();
 
         var idle = _service.GetMovementAnimation(MovementState.Idle)!;
-        Assert.Equal(_loader.FrameCountOf("movement/idle"), idle.FrameCount);
+        Assert.Equal(_loader.FrameCountOf("characters/mango/idle"), idle.FrameCount);
         Assert.Equal(10, idle.FramesPerSecond); // az alapanimáció sebessége, nem a beállított 8
         var failure = Assert.Single(_service.MediaLoadFailures);
         Assert.Equal((1, "Séta"), (failure.AnimationSourceId, failure.SourceName));
@@ -84,7 +84,7 @@ public sealed class ConfigurationServiceTests : IDisposable
     {
         _store.Data = TestData.ValidConfiguration();
         _loader.Failing.Add("walk.gif");
-        _loader.Failing.Add("movement/falling");
+        _loader.Failing.Add("characters/mango/falling");
 
         await _service.InitializeAsync();
 
@@ -102,7 +102,7 @@ public sealed class ConfigurationServiceTests : IDisposable
 
         await _service.InitializeAsync();
 
-        Assert.Equal(_loader.FrameCountOf("movement/dragging"), _service.GetMovementAnimation(MovementState.Dragging)!.FrameCount);
+        Assert.Equal(_loader.FrameCountOf("characters/mango/dragging"), _service.GetMovementAnimation(MovementState.Dragging)!.FrameCount);
     }
 
     [Fact]

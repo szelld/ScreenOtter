@@ -11,9 +11,72 @@
         <ResourceDictionary Source="/ConfigurationEngine;component/View/Styles.xaml" />
     </UserControl.Resources>
 
-    <!-- A „Karakter” fül (view.md, "1. Karakter mérete" és "2. Mozgási animációk") -->
+    <!-- A „Karakter” fül (view.md, "1. Karakter mérete" és "2. Mozgási animációk"; karakterek: characters.md) -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="12">
+
+            <!-- 0. Karakterek: lista, felvétel mappából, új, törlés, aktívvá tétel, átnevezés -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.ColumnSpan="2" Text="Karakterek" FontWeight="SemiBold" Margin="0,0,0,6" />
+
+                <ListBox Grid.Row="1" Grid.Column="0" Height="120"
+                         ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type tabs:CharacterRowViewModel}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⚠ " Foreground="{StaticResource ErrorBrush}" ToolTip="A karakter hibás."
+                                           Visibility="{Binding HasAnyError, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="{Binding Label}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="1" Grid.Column="1" Margin="12,0,0,0">
+                    <!-- A kiválasztott karakter neve és mappája -->
+                    <StackPanel DataContext="{Binding SelectedCharacter}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Név:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Width="200" Text="{Binding Name.Text, UpdateSourceTrigger=PropertyChanged}"
+                                     controls:FocusTarget.Property="Name" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource FieldErrorText}" Text="{Binding Name.ErrorText}" />
+                        <ItemsControl ItemsSource="{Binding ItemErrors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource FieldErrorText}" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Foreground="Gray" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
+                            <Run Text="Mappa:" />
+                            <Run Text="{Binding FolderText, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Margin="0,0,6,6" Padding="10,2" Content="Aktívvá tesz" Command="{Binding ActivateCommand}"
+                                ToolTip="Mentés után ennek a karakternek a mozgása és akciói futnak." />
+                        <Button Margin="0,0,6,6" Padding="10,2" Content="Karakter mappából…" Command="{Binding ImportFolderCommand}"
+                                ToolTip="Egy karakter mappája: idle, walking, falling, dragging almappák (kötelező), actions/… és overlays/… (ha vannak). Az egységes nevű almappákat magától megtalálja." />
+                        <Button Margin="0,0,6,6" Padding="10,2" Content="Új karakter" Command="{Binding NewCharacterCommand}"
+                                ToolTip="Új karakter a kiválasztott mozgási animációival; a forrásokat utána alább cserélheted." />
+                        <Button Margin="0,0,6,6" Padding="10,2" Content="Törlés" Command="{Binding DeleteCharacterCommand}"
+                                ToolTip="A kiválasztott (nem aktív) karakter törlése a mozgási animációival és akcióival. A forrásai megmaradnak." />
+                    </WrapPanel>
+
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="Gray" MaxWidth="520" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Grid>
 
             <!-- 1. Karakter mérete: „Méret: [100] × [100] px”, a mozgási animációk fölött -->
             <Grid DataContext="{Binding Size}">
@@ -66,7 +129,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Separator Grid.Column="0" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="Mozgási animációk" Margin="6,0" />
+                <TextBlock Grid.Column="1" Text="{Binding MovementTitle}" Margin="6,0" />
                 <Separator Grid.Column="2" VerticalAlignment="Center" />
             </Grid>
 

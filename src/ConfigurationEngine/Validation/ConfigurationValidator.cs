@@ -20,11 +20,26 @@ public sealed class ConfigurationValidator : IConfigurationValidator
 
         var errors = new ErrorCollector();
         var sourceIds = ValidateSources(data.AnimationSources, errors);
-        ValidateMovementAnimations(data.MovementAnimations, sourceIds, errors);
+        var characterIds = ValidateCharacters(data.Characters ?? [], errors);
+        ValidateMovementAnimations(data.MovementAnimations, characterIds, sourceIds, errors);
         ValidateRules(data.BehaviorRules, sourceIds, errors);
         ValidateCharacterSettings(data.Character, errors);
+        if (data.Character is { } settings && !characterIds.Contains(settings.ActiveCharacterId))
+        {
+            errors.For(ConfigurationItemKind.CharacterSettings, ItemKeys.CharacterSettings)(
+                nameof(CharacterSettings.ActiveCharacterId), "Az aktív karakter nem létezik.");
+        }
+
         ValidateMetricPollings(data.MetricPollings, errors);
         ValidateActions(data.CharacterActions, sourceIds, errors);
+        foreach (var (action, i) in data.CharacterActions.Select((a, i) => (a, i)))
+        {
+            if (!characterIds.Contains(action.CharacterId))
+            {
+                errors.For(ConfigurationItemKind.CharacterAction, ItemKeys.For(action, i))(
+                    nameof(CharacterAction.CharacterId), "Az akció karaktere nem létezik.");
+            }
+        }
 
         return errors.ToResult();
     }
@@ -121,22 +136,59 @@ public sealed class ConfigurationValidator : IConfigurationValidator
         yield return (nameof(AnimationSource.FrameCount), source.FrameCount);
     }
 
+    /// <summary>Legalább egy karakter; a név kötelező és egyedi, az azonosító egyedi.</summary>
+    private static HashSet<int> ValidateCharacters(IReadOnlyList<Character> characters, ErrorCollector errors)
+    {
+        var ids = new HashSet<int>();
+        var names = new HashSet<string>(NameComparer);
+        for (var i = 0; i < characters.Count; i++)
+        {
+            var character = characters[i];
+            var duplicateId = character.Id != 0 && !ids.Add(character.Id);
+            var add = errors.For(ConfigurationItemKind.Character, duplicateId ? ItemKeys.ForIndex(i) : ItemKeys.For(character, i));
+            if (duplicateId)
+            {
+                add(nameof(Character.Id), "Az azonosító többször szerepel.");
+            }
+
+            if (CheckName(character.Name, add) && !names.Add(character.Name.Trim()))
+            {
+                add(nameof(Character.Name), "Ilyen nevű karakter már van.");
+            }
+        }
+
+        if (characters.Count == 0)
+        {
+            errors.For(ConfigurationItemKind.CharacterSettings, ItemKeys.CharacterSettings)(
+                nameof(CharacterSettings.ActiveCharacterId), "Legalább egy karakter kell.");
+        }
+
+        return ids;
+    }
+
+    /// <summary>Minden karakter minden mozgásállapotához pontosan egy létező forrás tartozik.</summary>
     private static void ValidateMovementAnimations(
         IReadOnlyList<MovementAnimation> movementAnimations,
+        HashSet<int> characterIds,
         HashSet<int> sourceIds,
         ErrorCollector errors)
     {
-        var states = new HashSet<MovementState>();
+        var seen = new HashSet<(int, MovementState)>();
 
         foreach (var movement in movementAnimations)
         {
-            var add = errors.For(ConfigurationItemKind.MovementAnimation, ItemKeys.For(movement.MovementState));
+            var add = errors.For(ConfigurationItemKind.MovementAnimation, ItemKeys.For(movement.CharacterId, movement.MovementState));
+
+            if (!characterIds.Contains(movement.CharacterId))
+            {
+                add(nameof(MovementAnimation.CharacterId), "A mozgási animáció karaktere nem létezik.");
+            }
 
             if (!Enum.IsDefined(movement.MovementState))
             {
                 add(nameof(MovementAnimation.MovementState), "Ismeretlen mozgásállapot.");
             }
-            else if (!states.Add(movement.MovementState))
+            else if (!seen.Add((movement.CharacterId, movement.MovementState)))
             {
                 add(nameof(MovementAnimation.MovementState), "Ehhez a mozgásállapothoz már van animáció.");
             }
@@ -145,12 +197,15 @@ public sealed class ConfigurationValidator : IConfigurationValidator
             CheckRange(movement.FramesPerSecond, ConfigurationLimits.FramesPerSecond, nameof(MovementAnimation.FramesPerSecond), "A sebesség", "képkocka/s", add);
         }
 
-        // Minden mozgásállapothoz pontosan egy animáció tartozik, különben a karakternek nem lenne mit mutatnia.
-        foreach (var state in Enum.GetValues<MovementState>().Where(s => !states.Contains(s)))
+        // Minden karakter minden mozgásállapotához pontosan egy animáció tartozik, különben nem lenne mit mutatnia.
+        foreach (var characterId in characterIds)
         {
-            errors.For(ConfigurationItemKind.MovementAnimation, ItemKeys.For(state))(
-                nameof(MovementAnimation.AnimationSourceId),
-                "Ehhez a mozgásállapothoz nincs animáció kiválasztva.");
+            foreach (var state in Enum.GetValues<MovementState>().Where(s => !seen.Contains((characterId, s))))
+            {
+                errors.For(ConfigurationItemKind.MovementAnimation, ItemKeys.For(characterId, state))(
+                    nameof(MovementAnimation.AnimationSourceId),
+                    "Ehhez a mozgásállapothoz nincs animáció kiválasztva.");
+            }
         }
     }
 

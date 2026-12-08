@@ -16,6 +16,7 @@ internal static class ModelCopies
     public static ConfigurationData Copy(this ConfigurationData d) => new()
     {
         AnimationSources = d.AnimationSources.Select(s => s.Copy()).ToList(),
+        Characters = (d.Characters ?? []).Select(c => c.Copy()).ToList(),
         MovementAnimations = d.MovementAnimations.Select(m => m.Copy()).ToList(),
         BehaviorRules = d.BehaviorRules.Select(r => r.Copy()).ToList(),
 
@@ -38,8 +39,16 @@ internal static class ModelCopies
         FrameCount = s.FrameCount
     };
 
+    public static Character Copy(this Character c) => new()
+    {
+        Id = c.Id,
+        Name = c.Name,
+        Folder = c.Folder
+    };
+
     public static MovementAnimation Copy(this MovementAnimation m) => new()
     {
+        CharacterId = m.CharacterId,
         MovementState = m.MovementState,
         AnimationSourceId = m.AnimationSourceId,
         FramesPerSecond = m.FramesPerSecond
@@ -68,13 +77,15 @@ internal static class ModelCopies
         CharacterHeight = c.CharacterHeight,
         WalkSpeedPxPerSec = c.WalkSpeedPxPerSec,
         GravityPxPerSec2 = c.GravityPxPerSec2,
-        FollowCursor = c.FollowCursor
+        FollowCursor = c.FollowCursor,
+        ActiveCharacterId = c.ActiveCharacterId
     };
 
     public static CharacterAction Copy(this CharacterAction a) => new()
     {
         Id = a.Id,
         Name = a.Name,
+        CharacterId = a.CharacterId,
         IsEnabled = a.IsEnabled,
         Kind = a.Kind,
         ChancePercent = a.ChancePercent,
@@ -118,6 +129,13 @@ internal static class ModelCopies
             rule.ExclusiveGroup = string.IsNullOrWhiteSpace(rule.ExclusiveGroup) ? null : rule.ExclusiveGroup.Trim();
         }
 
+        data.Characters ??= [];
+        foreach (var character in data.Characters)
+        {
+            character.Name = character.Name?.Trim() ?? string.Empty;
+            character.Folder = string.IsNullOrWhiteSpace(character.Folder) ? null : character.Folder.Trim();
+        }
+
         data.CharacterActions ??= [];
         foreach (var action in data.CharacterActions)
         {
@@ -141,9 +159,23 @@ internal static class ModelCopies
             to.Path = from.Path;
         }
 
+        for (var i = 0; i < saved.Characters.Count; i++)
+        {
+            var (from, to) = (saved.Characters[i], target.Characters[i]);
+            to.Id = from.Id;
+            to.Name = from.Name;
+            to.Folder = from.Folder;
+        }
+
         for (var i = 0; i < saved.MovementAnimations.Count; i++)
         {
             target.MovementAnimations[i].AnimationSourceId = saved.MovementAnimations[i].AnimationSourceId;
+            target.MovementAnimations[i].CharacterId = saved.MovementAnimations[i].CharacterId;
+        }
+
+        if (target.Character is not null && saved.Character is not null)
+        {
+            target.Character.ActiveCharacterId = saved.Character.ActiveCharacterId;
         }
 
         for (var i = 0; i < saved.BehaviorRules.Count; i++)
@@ -160,6 +192,7 @@ internal static class ModelCopies
             var (from, to) = (saved.CharacterActions[i], target.CharacterActions[i]);
             to.Id = from.Id;
             to.Name = from.Name;
+            to.CharacterId = from.CharacterId;
             for (var j = 0; j < from.Animations.Count && j < to.Animations.Count; j++)
             {
                 to.Animations[j].CharacterActionId = from.Animations[j].CharacterActionId;

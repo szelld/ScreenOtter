@@ -56,7 +56,7 @@ A fájlt és a sapka képét ([`mikulassapka.png`](../../assets/christmas/mikula
 
 ### Saját képsorok
 
-Kagyló gyúrás, dobás és nevetés képsorai: [`assets/characters/kagylo/v2/christmas`](../../assets/characters/kagylo/v2/christmas) (`gyur`, `dob`, `nevet`, 10 képkocka/s). A hógolyót nem a képkockák tartalmazzák, hanem a karácsonyi mód rajzolja, hogy nőhessen és elrepülhessen. A helye a képkockákon (a mancsban) a `SnowballSceneAnimations`-ben van. Saját képsor nélküli karakter (pl. Mangó) a saját animációival játssza a jelenetet, a hógolyó a teste előtt nő.
+Kagyló gyúrás, dobás és nevetés képsorai: [`assets/characters/kagylo/christmas`](../../assets/characters/kagylo/christmas) (`gyur`, `dob`, `nevet`, 10 képkocka/s). A hógolyót nem a képkockák tartalmazzák, hanem a karácsonyi mód rajzolja, hogy nőhessen és elrepülhessen. A helye a képkockákon (a mancsban) a `SnowballSceneAnimations`-ben van. Saját képsor nélküli karakter (pl. Mangó) a saját animációival játssza a jelenetet, a hógolyó a teste előtt nő.
 
 ## Kipróbálás
 

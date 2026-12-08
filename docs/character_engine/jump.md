@@ -65,7 +65,7 @@ Ha a karakter a [kagylóelhagyás](./actions.md#kellék-elejtése-propdrop) utá
 
 ## Képek
 
-`assets/characters/kagylo/v2/actions`, mind 6 képkocka, 12 képkocka/s:
+`assets/characters/kagylo/actions`, mind 6 képkocka, 12 képkocka/s:
 - `ugras_elo`: két lábról négy lábra ereszkedik, és rugóként összenyomódik;
 - `ugras`: megnyúlt test, felfelé néző orr, enyhe ringás;
 - `ugras_le`: összenyomódik, majd két lábra áll.

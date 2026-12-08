@@ -245,6 +245,7 @@ internal sealed class FakeConfigurationEditor : IConfigurationEditor, IDisposabl
         return new ConfigurationData
         {
             AnimationSources = ConfigurationDefaults.CreateMovementSources(),
+            Characters = ConfigurationDefaults.CreateCharacters(),
             MovementAnimations = ConfigurationDefaults.CreateMovementAnimations(),
             BehaviorRules =
             [
@@ -328,6 +329,38 @@ internal sealed class FakeConfigurationEditor : IConfigurationEditor, IDisposabl
             if (rule.Id <= 0)
             {
                 rule.Id = nextRuleId++;
+            }
+        }
+
+        // Karakterek (és a rájuk mutató mozgási animációk, akciók, aktív karakter), majd az akciók.
+        var nextCharacterId = data.Characters.Select(c => c.Id).Append(0).Max() + 1;
+        var characterIds = new Dictionary<int, int>();
+        foreach (var character in data.Characters.Where(c => c.Id <= 0))
+        {
+            characterIds[character.Id] = nextCharacterId;
+            character.Id = nextCharacterId++;
+        }
+
+        int MapCharacter(int id) => characterIds.GetValueOrDefault(id, id);
+        foreach (var movement in data.MovementAnimations)
+        {
+            movement.CharacterId = MapCharacter(movement.CharacterId);
+        }
+
+        data.Character.ActiveCharacterId = MapCharacter(data.Character.ActiveCharacterId);
+        var nextActionId = data.CharacterActions.Select(a => a.Id).Append(0).Max() + 1;
+        foreach (var action in data.CharacterActions)
+        {
+            action.CharacterId = MapCharacter(action.CharacterId);
+            if (action.Id <= 0)
+            {
+                action.Id = nextActionId++;
+            }
+
+            foreach (var animation in action.Animations)
+            {
+                animation.CharacterActionId = action.Id;
+                animation.AnimationSourceId = sourceIds.GetValueOrDefault(animation.AnimationSourceId, animation.AnimationSourceId);
             }
         }
     }

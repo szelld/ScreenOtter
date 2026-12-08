@@ -23,6 +23,8 @@ internal sealed class ConfigurationDbContext : DbContext
 
     public DbSet<MovementAnimation> MovementAnimations => Set<MovementAnimation>();
 
+    public DbSet<Character> Characters => Set<Character>();
+
     public DbSet<BehaviorRule> BehaviorRules => Set<BehaviorRule>();
 
     public DbSet<CharacterSettings> CharacterSettings => Set<CharacterSettings>();
@@ -61,10 +63,22 @@ internal sealed class ConfigurationDbContext : DbContext
                 .Concat(KagyloDefaults.CreateSources()));
         });
 
+        modelBuilder.Entity<Character>(entity =>
+        {
+            entity.ToTable("Character");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(ConfigurationLimits.NameMaxLength);
+            entity.HasData(ConfigurationDefaults.CreateCharacters().Concat(KagyloDefaults.CreateCharacters()));
+        });
+
         modelBuilder.Entity<MovementAnimation>(entity =>
         {
             entity.ToTable("MovementAnimation");
-            entity.HasKey(x => x.MovementState);
+            entity.HasKey(x => new { x.CharacterId, x.MovementState });
+            entity.HasOne<Character>()
+                .WithMany()
+                .HasForeignKey(x => x.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
             entity.Property(x => x.MovementState)
                 .HasConversion(new TolerantEnumConverter<MovementState>())
                 .HasMaxLength(EnumTextMaxLength)
@@ -73,7 +87,7 @@ internal sealed class ConfigurationDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.AnimationSourceId)
                 .OnDelete(DeleteBehavior.Restrict);
-            entity.HasData(ConfigurationDefaults.CreateMovementAnimations());
+            entity.HasData(ConfigurationDefaults.CreateMovementAnimations().Concat(KagyloDefaults.CreateMovementAnimations()));
         });
 
         modelBuilder.Entity<BehaviorRule>(entity =>
@@ -100,6 +114,10 @@ internal sealed class ConfigurationDbContext : DbContext
             entity.ToTable("CharacterSettings");
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.HasOne<Character>()
+                .WithMany()
+                .HasForeignKey(x => x.ActiveCharacterId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasData(ConfigurationDefaults.CreateCharacterSettings());
         });
 
@@ -118,6 +136,10 @@ internal sealed class ConfigurationDbContext : DbContext
         {
             entity.ToTable("CharacterAction");
             entity.HasKey(x => x.Id);
+            entity.HasOne<Character>()
+                .WithMany()
+                .HasForeignKey(x => x.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
             entity.Property(x => x.Name).IsRequired().HasMaxLength(ConfigurationLimits.NameMaxLength);
             entity.Property(x => x.Kind)
                 .HasConversion(new TolerantEnumConverter<CharacterActionKind>())

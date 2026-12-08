@@ -28,3 +28,4 @@ SQLite adatbázis.
 - [Akciók tárolása és validálása](./actions_schema.md)
 - [Kagyló, a tengeri vidra](./kagylo.md)
 - [„Akciók” fül](./actions_view.md)
+- [Karakterek (karakterenkénti mappák, felvétel mappából)](./characters.md)

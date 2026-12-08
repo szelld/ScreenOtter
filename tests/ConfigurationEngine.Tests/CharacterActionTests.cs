@@ -199,7 +199,7 @@ public sealed class CharacterActionTests : IDisposable
         data.CharacterActions.Single(a => a.Id == KagyloDefaults.PoolActionId).ChancePercent = 75;
 
         // Új forrás (ideiglenes negatív azonosítóval) és egy új akció, amely azt használja.
-        data.AnimationSources.Add(new AnimationSource { Id = -1, Name = "Saját medence", SourceType = AnimationSourceType.ImageFolder, Path = "characters/kagylo/v2/actions/medence_uszik" });
+        data.AnimationSources.Add(new AnimationSource { Id = -1, Name = "Saját medence", SourceType = AnimationSourceType.ImageFolder, Path = "characters/kagylo/actions/medence_uszik" });
         data.CharacterActions.Add(new CharacterAction
         {
             Id = -1,
@@ -274,7 +274,7 @@ public sealed class CharacterActionTests : IDisposable
     public async Task Service_ActionWithUnloadableSource_IsLeftOut()
     {
         var loader = new FakeFrameLoader();
-        loader.Failing.Add("characters/kagylo/v2/actions/medence_uszik");
+        loader.Failing.Add("characters/kagylo/actions/medence_uszik");
 
         using var service = await ServiceWith(enabled: true, loader);
 
@@ -286,7 +286,7 @@ public sealed class CharacterActionTests : IDisposable
     public async Task Service_RestartAnimation_StartsTheActionAnimationFromTheFirstFrame()
     {
         var loader = new FakeFrameLoader();
-        loader.FrameCounts["characters/kagylo/v2/actions/medence_elo"] = 8;
+        loader.FrameCounts["characters/kagylo/actions/medence_elo"] = 8;
         var frameLoop = new ManualFrameLoop();
         using var service = await ServiceWith(enabled: true, loader, frameLoop);
         var start = service.GetActions().Single(a => a.Kind == CharacterActionKind.Pool).Animations[CharacterActionPhase.Start];
@@ -332,6 +332,7 @@ public sealed class CharacterActionTests : IDisposable
     {
         var data = ShippedData();
         data.CharacterActions.ForEach(a => a.IsEnabled = enabled);
+        data.Character.ActiveCharacterId = KagyloDefaults.KagyloCharacterId; // az akciók Kagylóéi
         var service = new ConfigurationService(new FakeStore { Data = data }, loader ?? new FakeFrameLoader(), new FakeMediaValidator(), frameLoop ?? new ManualFrameLoop());
         await service.InitializeAsync();
         return service;
@@ -345,7 +346,8 @@ public sealed class CharacterActionTests : IDisposable
             .. ConfigurationDefaults.CreateOverlaySources(),
             .. KagyloDefaults.CreateSources()
         ],
-        MovementAnimations = ConfigurationDefaults.CreateMovementAnimations(),
+        Characters = [.. ConfigurationDefaults.CreateCharacters(), .. KagyloDefaults.CreateCharacters()],
+        MovementAnimations = [.. ConfigurationDefaults.CreateMovementAnimations(), .. KagyloDefaults.CreateMovementAnimations()],
         BehaviorRules = ConfigurationDefaults.CreateDefaultRules(),
         Character = ConfigurationDefaults.CreateCharacterSettings(),
         MetricPollings = ConfigurationDefaults.CreateMetricPollings(),

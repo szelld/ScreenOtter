@@ -47,13 +47,19 @@ public sealed class SqliteConfigurationStoreTests : IDisposable
         Assert.Equal(Enum.GetValues<Metric>(), first.Data.MetricPollings.Select(p => p.Metric));
         Assert.Equal(1000, first.Data.MetricPollings.Single(p => p.Metric == Metric.Cpu).IntervalMs);
 
-        // A szállított alapanimációk: mozgásállapotonként egy képsorozat-mappa forrás és egy mozgási animáció.
-        Assert.Equal(Enum.GetValues<MovementState>(), first.Data.MovementAnimations.Select(m => m.MovementState));
-        Assert.All(first.Data.MovementAnimations, m =>
+        // A karakterek: Mangó (aktív), Kagyló és Kagyló v1, mindegyiknél mind a négy mozgásállapot.
+        Assert.Equal([1, 2, 3], first.Data.Characters.Select(c => c.Id));
+        Assert.Equal(ConfigurationDefaults.MangoCharacterId, first.Data.Character.ActiveCharacterId);
+        Assert.All(first.Data.Characters, c => Assert.Equal(
+            Enum.GetValues<MovementState>(),
+            first.Data.MovementAnimations.Where(m => m.CharacterId == c.Id).Select(m => m.MovementState)));
+
+        // A szállított alapanimációk: Mangónál mozgásállapotonként egy képsorozat-mappa forrás és egy mozgási animáció.
+        Assert.All(first.Data.MovementAnimations.Where(m => m.CharacterId == ConfigurationDefaults.MangoCharacterId), m =>
         {
             var source = first.Data.AnimationSources.Single(s => s.Id == m.AnimationSourceId);
             Assert.Equal(AnimationSourceType.ImageFolder, source.SourceType);
-            Assert.Equal($"movement/{m.MovementState.ToString().ToLowerInvariant()}", source.Path);
+            Assert.Equal($"characters/mango/{m.MovementState.ToString().ToLowerInvariant()}", source.Path);
             Assert.Equal(10, m.FramesPerSecond);
         });
 
@@ -74,13 +80,13 @@ public sealed class SqliteConfigurationStoreTests : IDisposable
     {
         var store = new SqliteConfigurationStore(_databasePath);
         var defaults = (await store.LoadAsync()).Data;
-        var walkingSourceId = defaults.MovementAnimations.Single(m => m.MovementState == MovementState.Walking).AnimationSourceId;
-        Execute("DELETE FROM MovementAnimation WHERE MovementState = 'Walking'");
+        var walkingSourceId = defaults.MovementAnimations.Single(m => m.CharacterId == 1 && m.MovementState == MovementState.Walking).AnimationSourceId;
+        Execute("DELETE FROM MovementAnimation WHERE MovementState = 'Walking' AND CharacterId = 1");
 
         var result = await store.LoadAsync();
 
         Assert.Empty(result.DroppedItems);
-        Assert.Equal(walkingSourceId, result.Data.MovementAnimations.Single(m => m.MovementState == MovementState.Walking).AnimationSourceId);
+        Assert.Equal(walkingSourceId, result.Data.MovementAnimations.Single(m => m.CharacterId == 1 && m.MovementState == MovementState.Walking).AnimationSourceId);
         Assert.Equal(defaults.AnimationSources.Count, result.Data.AnimationSources.Count);
     }
 
@@ -95,12 +101,12 @@ public sealed class SqliteConfigurationStoreTests : IDisposable
 
         // A mentés lecserélte a szállított forrásokat, ezért a Falling forrása új elemként, ideiglenes azonosítóval kerül vissza.
         var dropped = Assert.Single(result.DroppedItems);
-        Assert.Equal(nameof(MovementState.Falling), dropped.ItemKey);
+        Assert.Equal("1:" + nameof(MovementState.Falling), dropped.ItemKey);
         Assert.Contains(dropped.Reasons, r => r.PropertyName is null);
         var falling = result.Data.MovementAnimations.Single(m => m.MovementState == MovementState.Falling);
         var source = result.Data.AnimationSources.Single(s => s.Id == falling.AnimationSourceId);
         Assert.True(source.Id < 0);
-        Assert.Equal("movement/falling", source.Path);
+        Assert.Equal("characters/mango/falling", source.Path);
         Assert.True(new ConfigurationValidator().Validate(result.Data).IsValid);
 
         await store.SaveAsync(result.Data);
